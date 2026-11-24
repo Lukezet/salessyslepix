@@ -14,6 +14,17 @@ test("cada provincia registrada tiene una vista local sin navegador ni red", () 
   }
 });
 
+test("la vista inicial se centra en la capital provincial con zoom de ciudad", () => {
+  const sanJuan = resolveInitialMapLocation("San Juan");
+  assert.equal(sanJuan.capital, "San Juan");
+  assert.ok(Math.abs(sanJuan.latitude - -31.537) < 0.05 && Math.abs(sanJuan.longitude - -68.536) < 0.05);
+  for (const province of provinces) {
+    const view = resolveInitialMapLocation(province.name);
+    assert.ok(view.capital, `${province.name} sin capital`);
+    assert.equal(view.zoom, 12);
+  }
+});
+
 test("acepta acentos, espacios, prefijo y nombres habituales", () => {
   assert.deepEqual(resolveInitialMapLocation(" Provincia de CORDOBA "), resolveInitialMapLocation("Córdoba"));
   assert.deepEqual(resolveInitialMapLocation("CABA"), resolveInitialMapLocation("Capital Federal"));
