@@ -1,24 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { MapContainer, Marker, Popup, TileLayer, useMapEvents } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Building2, BriefcaseBusiness, House, MapPinned, Navigation, Store, Warehouse } from "lucide-react";
+import { Building2, BriefcaseBusiness, House, MapPinned, Navigation, Store, Warehouse, WavesLadder } from "lucide-react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useInitialMapLocation } from "../../hooks/useInitialMapLocation";
-import { saveMapLocation } from "../../services/mapLocation";
 import { getPublicPropertyMapMarkers } from "../../services/realEstateMap";
 import { useTenantConfig } from "../../store/tenantConfig";
 
-const STORAGE_DEBOUNCE_MS = 600;
-
-function MapEvents({ onViewportChange }) {
-  const map = useMapEvents({
-    move: () => onViewportChange(map),
-    zoom: () => onViewportChange(map),
-  });
-  useEffect(() => { onViewportChange(map); }, [map, onViewportChange]);
-  return null;
+function CabinIcon({ size = 17, ...props }) {
+  return <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <path d="M3 11 12 3l9 8M5 10v11h14V10M10 21v-7h4v7M5 13h3m8 0h3M5 17h3m8 0h3" />
+  </svg>;
 }
 
 const PROPERTY_MARKER_TYPES = {
@@ -28,6 +22,8 @@ const PROPERTY_MARKER_TYPES = {
   4: { label: "Local comercial", Icon: Store },
   5: { label: "Oficina", Icon: BriefcaseBusiness },
   6: { label: "Galpón", Icon: Warehouse },
+  7: { label: "Pileta", Icon: WavesLadder },
+  8: { label: "Cabaña", Icon: CabinIcon },
 };
 
 function markerIcon(operation, propertyType) {
@@ -39,15 +35,6 @@ function markerIcon(operation, propertyType) {
     html: `<span aria-label="${label}, ${isSale ? "venta" : "alquiler"}" title="${label} · ${isSale ? "En venta" : "En alquiler"}" style="display:grid;place-items:center;width:36px;height:36px;border-radius:9999px;background:linear-gradient(145deg,${isSale ? "#3b82f6,#1d4ed8" : "#22c55e,#15803d"});border:3px solid #fff;color:#fff;box-shadow:0 5px 14px rgba(15,23,42,.34),0 0 0 3px ${isSale ? "rgba(37,99,235,.2)" : "rgba(22,163,74,.2)"};transform:translateY(-2px)">${icon}</span>`,
     iconSize: [36, 36], iconAnchor: [18, 18],
   });
-}
-
-function toViewport(map) {
-  const bounds = map.getBounds();
-  const center = map.getCenter();
-  return {
-    view: { latitude: center.lat, longitude: center.lng, zoom: map.getZoom() },
-    bounds: { minLatitude: bounds.getSouth(), maxLatitude: bounds.getNorth(), minLongitude: bounds.getWest(), maxLongitude: bounds.getEast() },
-  };
 }
 
 function googleMapsUrl(latitude, longitude) {
@@ -62,20 +49,6 @@ export default function PropertyMap({ companySlug, refreshKey = 0 }) {
   const [markers, setMarkers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const storageTimer = useRef(null);
-  const initialLocationRef = useRef(null);
-
-  useEffect(() => { initialLocationRef.current = initialLocation; }, [initialLocation]);
-  useEffect(() => () => {
-    window.clearTimeout(storageTimer.current);
-  }, []);
-
-  const onViewportChange = useCallback((map) => {
-    const { view } = toViewport(map);
-    window.clearTimeout(storageTimer.current);
-    storageTimer.current = window.setTimeout(() => saveMapLocation(view, initialLocationRef.current ?? {}, companySlug), STORAGE_DEBOUNCE_MS);
-  }, [companySlug]);
-
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -116,16 +89,15 @@ export default function PropertyMap({ companySlug, refreshKey = 0 }) {
             <span className="sr-only">Tipo de inmueble</span>
             <select value={propertyType} onChange={(event) => setPropertyType(event.target.value)} className="min-h-10 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm font-medium text-neutral-950 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
               <option value="">Todos los inmuebles</option>
-              {[1, 2, 3].map((value) => <option key={value} value={value}>{PROPERTY_MARKER_TYPES[value].label}</option>)}
+              {[1, 2, 3, 7, 8].map((value) => <option key={value} value={value}>{PROPERTY_MARKER_TYPES[value].label}</option>)}
             </select>
           </label>
       </div>
       {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
       <div className="mt-4 h-[420px] overflow-hidden rounded-xl border border-neutral-200">
         {!initialLocation ? <div className="grid h-full place-items-center text-sm text-neutral-600">Preparando el mapa…</div> : (
-      <MapContainer center={[initialLocation.latitude, initialLocation.longitude]} zoom={initialLocation.zoom} zoomControl={false} scrollWheelZoom className="h-full w-full" aria-label={`Mapa de inmuebles en ${operationLabel}`}>
+      <MapContainer key={`${companySlug}:${initialLocation.region ?? "default"}`} center={[initialLocation.latitude, initialLocation.longitude]} zoom={initialLocation.zoom} zoomControl={false} scrollWheelZoom className="h-full w-full" aria-label={`Mapa de inmuebles en ${operationLabel}`}>
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-            <MapEvents onViewportChange={onViewportChange} />
             {visibleMarkers.map((marker) => {
               const iconKey = `${marker.operation}:${marker.propertyType}`;
               if (!icons.has(iconKey)) icons.set(iconKey, markerIcon(marker.operation, marker.propertyType));
