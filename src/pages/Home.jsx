@@ -20,9 +20,7 @@ export default function Home() {
   );
   const components = useTenantConfig((state) => state.features.components);
   const componentEnabled = (key, fallback) => components?.[key] ?? fallback;
-  const storeInternal = useTenantConfig((state) => state.features.storeInternal);
-  const authenticated = useAuth((state) => state.isAuthenticated);
-  const storeCategoriesEnabled = storeEnabled && (!storeInternal || authenticated) && componentEnabled("storeCategories", storeEnabled) && componentEnabled("storeCatalog", storeEnabled);
+  const storeCategoriesEnabled = storeEnabled && componentEnabled("storeCategories", storeEnabled) && componentEnabled("storeCatalog", storeEnabled);
   const interactiveMapFeatureEnabled = useTenantConfig(
     (state) => state.features.realEstate && state.features.interactiveMap,
   );
@@ -41,7 +39,7 @@ export default function Home() {
     try {
       setErr(null);
       setLoading(true);
-      const data = await getCategories();
+      const data = await getCategories({ catalogOnly: true });
       setCats(data);
     } catch (e) {
       console.error(e);
@@ -110,7 +108,6 @@ export default function Home() {
   if (!storeCategoriesEnabled) {
     return (
       <>
-        {storeEnabled && storeInternal && !authenticated && <p className="mb-6 rounded-xl border border-current/15 p-5 text-center">Iniciá sesión para acceder al catálogo de esta empresa.</p>}
         {publicationNotice && <p role="status" className="mb-4 text-sm">{publicationNotice}</p>}
         {realEstateActions && <div className="mb-4">{realEstateActions}</div>}
         {interactiveMapEnabled && config?.slug && (
@@ -149,6 +146,7 @@ export default function Home() {
 
       {/* Error */}
       {err && <p className="text-red-600 mb-3">{err}</p>}
+      {!loading && !err && cats.length === 0 && <p className="rounded-xl border border-current/15 p-5">Todavía no hay categorías con productos disponibles.</p>}
 
       {/* Loading skeleton */}
       {loading ? (

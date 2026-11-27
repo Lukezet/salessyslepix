@@ -1,8 +1,12 @@
 import MoneyInput from "../../components/MoneyInput";
+import { createPortal } from "react-dom";
+import SidePanel from "../../components/SidePanel";
 import React, { useEffect, useMemo, useState } from "react";
 import { getOrders, getOrdersSummary, deleteOrder, updateOrderState, updateOrder, searchProducts2} from "../../services/catalog";
 import { formatDateTime } from "../../utils/formatDateTime";
 import StateDropdown from "../../components/StateDropdown";
+import OrderWhatsAppActions from "../../components/OrderWhatsAppActions";
+import { orderStateLabel } from "../../utils/orderState";
 // ======================
 // Utils
 // ======================
@@ -361,7 +365,7 @@ const closeProductPanel = () => { setProdOpen(false); };
           {summary.map((s, i) => (
             <li key={`${s.state}-${i}`} className={`rounded-2xl p-3 shadow flex items-center justify-between ${stateBg[s.state]} `}>
               <div className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 ring-1 ${stateColors[s.state] || "bg-gray-100 text-gray-700 ring-gray-200"}`}>
-                <span className="text-xs font-medium">{s.state}</span>
+                <span className="text-xs font-medium">{orderStateLabel(s.state)}</span>
               </div>
               <div className="text-right">
                 <p className="text-xs text-gray-500">Cantidad</p>
@@ -405,19 +409,20 @@ const closeProductPanel = () => { setProdOpen(false); };
                 </tr>
               )}
               {data?.items?.map((o) => (
-                <tr key={o.id} className="shadow hover:bg-amber-300">
+                <tr key={o.id} className="sales-state-row" data-state={o.state}>
                   <Td>#{o.id}</Td>
                   <Td>{formatDateTime(o.createdAt)}</Td>
                   <Td className="max-w-[220px] truncate">{o.customerName || "—"}</Td>
                   <Td className="max-w-[160px] truncate">{o.customerPhone || "—"}</Td>
                   <Td>
                     <div className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1 ring-1 ${stateColors[o.state] || "bg-gray-100 text-gray-700 ring-gray-200"}`}>
-                      <span className="text-xs font-medium">{o.state}</span>
+                      <span className="text-xs font-medium">{orderStateLabel(o.state)}</span>
                     </div>
                   </Td>
                   <Td className="text-right font-semibold">{formatCurrency(o.total)}</Td>
                   <Td>
-                    <div className="flex items-center justify-end gap-2">
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                      <OrderWhatsAppActions order={o} />
                       <button
                         onClick={() => setSelected(o)}
                         className="px-2.5 py-1.5 rounded-xl border text-xs btn-custom hover:bg-gray-50"
@@ -465,16 +470,15 @@ const closeProductPanel = () => { setProdOpen(false); };
       </div>
 
       {/* Drawer: detalle */}
-{selected  && ( 
-  <div className="fixed inset-0 z-40">
-    <div className="absolute inset-0 bg-black/30" onClick={() => { setSelected(null); setEditMode(false); setEditModel(null); }} />
-    <div className="absolute right-0 top-0 h-full w-11/12 sm:w-[620px] bg-white rounded-bl-4xl border-l-4 border-amber-400 rounded-l-4xl shadow-xl p-5 overflow-y-auto">
-      <div className="flex items-start justify-between gap-4">
+{selected && (
+  <SidePanel label={`Detalle del pedido ${selected.id}`} onClose={() => { setSelected(null); setEditMode(false); setEditModel(null); }}>
+    <div className="absolute right-0 top-0 h-full w-11/12 sm:w-[620px] bg-white rounded-bl-4xl border-l-4 border-amber-400 rounded-l-4xl shadow-xl p-5 overflow-y-auto overscroll-contain">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 className="text-lg font-semibold">Orden #{selected.id}</h3>
           <p className="text-sm text-gray-500">{formatDateTime(selected.createdAt)}</p>
           <div className={`mt-2 inline-flex items-center gap-2 rounded-full px-2.5 py-1 ring-1 ${stateColors[selected.state] || "bg-gray-100 text-gray-700 ring-gray-200"}`}>
-            <span className="text-xs font-medium">{selected.state}</span>
+            <span className="text-xs font-medium">{orderStateLabel(selected.state)}</span>
           </div>
         </div>
         <div className="flex gap-2">
@@ -790,6 +794,7 @@ const closeProductPanel = () => { setProdOpen(false); };
       {/* Acciones de estado + eliminar (se mantienen) */}
       {!editMode && (
         <div className="mt-6 flex-col items-end justify-end">
+          <div className="mb-4"><OrderWhatsAppActions order={selected} /></div>
           <div className="flex gap-2">
             {["Pending", "Approved", "Delivered", "Cancelled"].map((st) => (
               <button
@@ -797,7 +802,7 @@ const closeProductPanel = () => { setProdOpen(false); };
                 className={`px-3 py-1.5 rounded-xl border text-xs ${stateBg[st]} ${st === selected.state ? " panel-customLight-lite !bg-yellow-500" : "cursor-pointer"}`}
                 onClick={() => onChangeState(selected, st)}
               >
-                {st}
+                {orderStateLabel(st)}
               </button>
             ))}
           </div>
@@ -810,12 +815,12 @@ const closeProductPanel = () => { setProdOpen(false); };
         </div>
       )}
     </div>
-  </div>
+  </SidePanel>
 )}
 
       {/* Confirmación de borrado */}
-      {confirmDelete && (
-        <div className="fixed inset-0 z-50">
+      {confirmDelete && createPortal(
+        <div data-panel-confirmation className="admin-premium tenant-product fixed inset-0 z-[1200]" role="dialog" aria-modal="true" aria-label="Confirmar eliminación del pedido">
           <div className="absolute inset-0 bg-black/30" onClick={() => setConfirmDelete(null)} />
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] sm:w-[460px] bg-white rounded-2xl shadow-xl p-5">
             <h3 className="text-lg font-semibold">Eliminar orden #{confirmDelete.id}</h3>
@@ -829,7 +834,7 @@ const closeProductPanel = () => { setProdOpen(false); };
               </button>
             </div>
           </div>
-        </div>
+        </div>, document.body
       )}
     </div>
   );
