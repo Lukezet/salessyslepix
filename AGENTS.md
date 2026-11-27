@@ -1,12 +1,13 @@
 # Guía de trabajo — Frontend
 
-- Este repositorio contiene React 19 + Vite. No modificar `main`; trabajar en ramas con prefijo del propietario.
+- Leer primero [el contexto compartido](../docs/CONTEXT.md) y las [instrucciones generales](../AGENTS.md). Estas reglas complementan las generales para la web.
+- `src/main.jsx` define rutas, `App.jsx` coordina portal/sesión y `src/store` contiene estado Zustand. Mantener JavaScript ESM y componentes JSX.
 - Consumir contratos normalizados desde `src/services`; no duplicar contratos API dentro de páginas.
 - Componer rutas, menús, filtros y acciones desde las feature flags de la empresa, pero asumir que el backend también las valida.
-- Para el portal, sustituir el carrito/checkout por publicaciones, leads y agenda de visitas de forma incremental.
+- Tienda y publicaciones coexisten por módulos: no retirar carrito/checkout como consecuencia del plan inmobiliario original.
 - El mapa sólo muestra coordenadas públicas; nunca revelar dirección privada en componentes, HTML o requests públicas.
 - La reserva confirma sólo después de respuesta satisfactoria de API; mostrar conflictos y horarios no disponibles de forma clara.
-- Ejecutar `npm run lint` y `npm run build` antes de finalizar.
+- Para cambios funcionales ejecutar lint y build desde este repositorio; usar las pruebas Node indicadas en las instrucciones generales para lógica de servicios. No hay script `npm test`.
 
 ## Dirección visual — Administración premium
 

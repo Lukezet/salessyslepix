@@ -1,7 +1,8 @@
+import { readWorkbook } from "../../services/readWorkbook";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { createProduct, getCategories, listBrands, listColors, listSizes, uploadProductImage } from "../../services/catalog";
-import { buildProductTemplate, collectProductImages, executeProductImport, prepareProductImport, readProductWorkbook } from "../../services/productImport";
+import { buildProductTemplate, collectProductImages, executeProductImport, prepareProductImport } from "../../services/productImport";
 
 export default function ProductBulkImport({ onImported }) {
   const [lookups, setLookups] = useState(null);
@@ -26,7 +27,7 @@ export default function ProductBulkImport({ onImported }) {
     setBusy(true); setMessage(""); setFailures([]);
     try {
       if (photos) setImages(await collectProductImages(fileList));
-      else setRows(fileList?.[0] ? readProductWorkbook(await fileList[0].arrayBuffer()) : []);
+      else setRows(fileList?.[0] ? await readWorkbook(fileList[0], "products") : []);
     } catch (error) {
       if (photos) setImages(new Map()); else setRows([]);
       setMessage(error.message);

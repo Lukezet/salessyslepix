@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getPublicVisitPolicy, getPublicVisitSlots, requestPublicVisit } from "../../services/visitAppointments";
+import { sendVisitVerification, getPublicVisitPolicy, getPublicVisitSlots, requestPublicVisit } from "../../services/visitAppointments";
 
 const dateInput = (value) => {
   const date = new Date(value);
@@ -15,6 +15,8 @@ export default function PublicVisitDialog({ publication, companySlug, agents, on
   const [slot, setSlot] = useState(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [verification, setVerification] = useState(null);
+  const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [revision, setRevision] = useState(0);
   const [form, setForm] = useState({ visitorName: "", visitorEmail: "", visitorPhone: "", note: "" });
@@ -46,11 +48,17 @@ export default function PublicVisitDialog({ publication, companySlug, agents, on
     if (inFlight.current || sent) return;
     if (!slot) { setMessage("Elegí un horario para la visita."); return; }
     const payload = { publicationId: publication.id, agentUserId: Number(agentId), startsAtUtc: slot.startsAtUtc, endsAtUtc: slot.endsAtUtc,
-      ...form, visitorName: form.visitorName.trim(), visitorEmail: form.visitorEmail.trim().toLowerCase() };
+      ...form, verificationId: verification?.verificationId, verificationCode: code, visitorName: form.visitorName.trim(), visitorEmail: form.visitorEmail.trim().toLowerCase() };
     const fingerprint = JSON.stringify(payload);
     if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: crypto.randomUUID() };
     inFlight.current = true; setSaving(true); setMessage(""); setRetryAt(null);
     try {
+      if (!verification || verification.email !== payload.visitorEmail) {
+        const result = await sendVisitVerification(companySlug, payload.visitorEmail);
+        setVerification({ ...result, email: payload.visitorEmail });
+        setMessage("Te enviamos un código por correo. Ingresalo para enviar la solicitud; el horario todavía no está reservado.");
+        return;
+      }
       const response = await requestPublicVisit(companySlug, payload, attempt.current.key);
       setSent(true);
       setMessage(response.status === "Expired" ? "Esta solicitud ya había sido registrada y está vencida. Cerrá el formulario para elegir otra visita."
@@ -73,12 +81,13 @@ export default function PublicVisitDialog({ publication, companySlug, agents, on
         <label className="mt-3 grid gap-1 text-sm font-medium">Día<input required min={dateInput(new Date())} max={maxDate} type="date" value={date} onChange={(e) => setDate(e.target.value)} className={fieldClass} /></label>
         <fieldset className="mt-4"><legend className="text-sm font-medium">Horario disponible</legend><div className="mt-2 grid grid-cols-3 gap-2">{slots.map((item) => <button key={item.startsAtUtc} type="button" onClick={() => setSlot(item)} aria-pressed={slot?.startsAtUtc === item.startsAtUtc} className={`rounded-lg border px-2 py-2 text-sm ${slot?.startsAtUtc === item.startsAtUtc ? "bg-neutral-900 text-white" : "hover:bg-neutral-50"}`}>{new Date(item.startsAtUtc).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}</button>)}{!slots.length && <p role="status" className="col-span-3 text-sm text-neutral-500">{loading ? "Consultando horarios…" : "No hay horarios disponibles para ese día. Elegí otra fecha o contactá a la inmobiliaria."}</p>}</div></fieldset>
         <div className="mt-4 grid gap-3">
-          <label className="grid gap-1 text-sm">Tu nombre<input required maxLength={160} autoComplete="name" value={form.visitorName} onChange={(e) => setForm({ ...form, visitorName: e.target.value })} className={fieldClass} /></label>
+          <label className="grid gap-1 text-sm">Tu nombre<input required maxLength={160} autoComplete="name" value={form.visitorName} onChange={(e) => setForm({ ...form, verificationId: verification?.verificationId, verificationCode: code, visitorName: e.target.value })} className={fieldClass} /></label>
           <label className="grid gap-1 text-sm">Tu correo<input required maxLength={320} type="email" autoComplete="email" value={form.visitorEmail} onChange={(e) => setForm({ ...form, visitorEmail: e.target.value })} className={fieldClass} /></label>
           <label className="grid gap-1 text-sm">WhatsApp<input required maxLength={80} type="tel" autoComplete="tel" value={form.visitorPhone} onChange={(e) => setForm({ ...form, visitorPhone: e.target.value })} className={fieldClass} /></label>
           <label className="grid gap-1 text-sm">Nota opcional<textarea maxLength={2000} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className={fieldClass} /></label>
         </div>
-        <button disabled={loading || !slot} className="mt-5 w-full rounded-xl bg-neutral-900 px-4 py-3 font-semibold text-white disabled:opacity-50">{saving ? "Enviando…" : sent ? "Solicitud registrada" : "Enviar solicitud"}</button>
+        {verification && <label className="mt-3 grid gap-1 text-sm">Código del correo<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} className={fieldClass} /><button type="button" onClick={() => { setVerification(null); setCode(""); }}>Solicitar otro código</button></label>}
+        <button disabled={loading || !slot} className="mt-5 w-full rounded-xl bg-neutral-900 px-4 py-3 font-semibold text-white disabled:opacity-50">{saving ? "Enviando…" : sent ? "Solicitud registrada" : verification ? "Verificar y enviar solicitud" : "Verificar correo"}</button>
       </fieldset>}
       {message && <p role="status" className="mt-4 text-sm text-neutral-700">{message}</p>}
       {retryAt && <p className="mt-2 text-sm text-neutral-600">Podés volver a intentar a partir de {new Date(retryAt).toLocaleString("es-AR")}.</p>}

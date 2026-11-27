@@ -4,7 +4,7 @@ import { useProductFormFields } from "../../hooks/useProductFormFields";
 import MoneyInput from "../../components/MoneyInput";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { createCombo, getInventory, inventoryError, setStock } from "../../services/inventory";
+import { createCombo, getInventory, inventoryError, setMinimumStock, setStock } from "../../services/inventory";
 import { useTenantConfig } from "../../store/tenantConfig";
 const money = (value) => Number(value).toLocaleString("es-AR", { style: "currency", currency: "ARS" });
 
@@ -17,6 +17,7 @@ export default function InventoryPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [kind, setKind] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
@@ -39,6 +40,16 @@ export default function InventoryPage() {
     poll();
     return () => { active = false; clearTimeout(timer); };
   }, [enabled, load]);
+  const categories = [...new Map(items.map(item => [item.categoryId, item.categoryName ?? "Sin grupo"]))];
+  const visibleItems = items
+    .filter(v => kind === "all" || (kind === "subproducts" ? v.isSubproduct : !v.isSubproduct))
+    .filter(v => categoryFilter === "all" || String(v.categoryId) === categoryFilter)
+    .filter(v => `${v.name} ${v.sku}`.toLowerCase().includes(search.toLowerCase()));
+  const lowStockItems = items
+    .filter(v => v.isSubproduct && v.minimumStockQuantity != null)
+    .filter(v => categoryFilter === "all" || String(v.categoryId) === categoryFilter)
+    .filter(v => `${v.name} ${v.sku}`.toLowerCase().includes(search.toLowerCase()))
+    .filter(v => v.stockQuantity == null || Number(v.stockQuantity) <= Number(v.minimumStockQuantity));
   const chosen = items.filter(v => selected[v.id] !== undefined);
   const requirements = {};
   for (const item of chosen) {
@@ -70,11 +81,17 @@ export default function InventoryPage() {
         <p className="text-sm text-slate-300">Cargá el stock inicial para activar el control. Los productos sin configurar conservan su venta sin límite. Seleccioná productos para armar una promo.</p>
         <label className="block">Mostrar<select className="inputRan ml-3 rounded p-2" value={kind} onChange={e => setKind(e.target.value)}><option value="all">Todo el stock</option><option value="subproducts">Subproductos</option><option value="products">Productos y promociones</option></select></label>
         <label className="block">Buscar producto o SKU<input className="inputRan mt-2 w-full rounded-lg p-3" value={search} onChange={e => setSearch(e.target.value)} placeholder="Gaseosa, hamburguesa…" /></label>
-        {loading ? <p role="status">Cargando inventario…</p> : <div className="grid gap-3 md:grid-cols-2">{items.filter(v => (kind === "all" || (kind === "subproducts" ? v.isSubproduct : !v.isSubproduct))).filter(v => `${v.name} ${v.sku}`.toLowerCase().includes(search.toLowerCase())).map(v => <article key={v.id} className="admin-card rounded-xl p-4 space-y-3">
+        <label className="block">Grupo<select className="inputRan ml-3 rounded p-2" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}><option value="all">Todos los grupos</option>{categories.map(([id, label]) => <option key={id} value={String(id)}>{label}</option>)}</select></label>
+        <section className="admin-card rounded-xl p-4 space-y-3" aria-live="polite">
+          <div><h3 className="font-bold">Alertas de reposición ({lowStockItems.length})</h3><p className="text-sm text-slate-300">Se muestran cuando la existencia está por debajo o igual al mínimo. Sin mínimo no hay alerta; un mínimo de 0 alerta al llegar a cero. Un mínimo sin existencia configurada también requiere revisión. La lista se actualiza con el inventario cada 5 segundos, incluso si el insumo está inhabilitado; no envía avisos externos.</p></div>
+          {loading ? <p role="status">Cargando alertas…</p> : lowStockItems.length === 0 ? <p>No hay insumos bajo el mínimo configurado.</p> : <ul className="space-y-2">{lowStockItems.map(v => <li key={v.id} className="flex flex-wrap justify-between gap-2 rounded-lg border border-amber-300/30 p-3"><span><strong>{v.name}</strong> · {v.categoryName ?? "Sin grupo"} · {v.stockQuantity == null ? "Existencia sin configurar" : `${v.stockQuantity} ${v.measurementUnit ?? "unidad"}`}</span><span>Mínimo: {v.minimumStockQuantity} {v.measurementUnit ?? "unidad"}</span></li>)}</ul>}
+        </section>
+        {loading ? <p role="status">Cargando inventario…</p> : <div className="grid gap-3 md:grid-cols-2">{visibleItems.map(v => <article key={v.id} className="admin-card rounded-xl p-4 space-y-3">
           <div className="flex items-start gap-3">{!v.isCombo && !v.isSubproduct && <input type="checkbox" aria-label={`Agregar ${v.name} ${v.sku} al combo`} className="mt-1 h-5 w-5" disabled={(!v.hasSubproducts && v.stockQuantity == null) || v.isDisabled || saving} checked={selected[v.id] !== undefined} onChange={e => setSelected(prev => { const next = { ...prev }; if (e.target.checked) next[v.id] = 1; else delete next[v.id]; return next; })} />}<div><h3 className="font-bold">{v.name}</h3><p className="text-xs text-slate-300">{v.sku}</p></div></div>
           <p>{!v.isSubproduct && <>{v.currency} {Number(v.price).toLocaleString("es-AR")}</>} {v.isSubproduct && <span className="admin-chip">Subproducto · uso interno</span>} {v.hasSubproducts && <span className="admin-chip">Compuesto por subproductos</span>} {v.isCombo && <span className="admin-chip ml-2">Combo</span>}</p>
           <p className={v.available === 0 ? "text-amber-200" : "text-cyan-100"}>{v.isDisabled ? "Inhabilitado" : v.available == null ? "Stock sin configurar" : `${v.available} ${v.isCombo ? "combos disponibles" : `${v.measurementUnit ?? "unidad"} disponibles`}`}</p>
           {!v.isCombo && !v.hasSubproducts && <StockEditor item={v} onSaved={load} onError={setError} />}
+          {v.isSubproduct && <MinimumStockEditor item={v} onSaved={load} onError={setError} onNotice={setNotice} />}
           {(v.isCombo || v.hasSubproducts) && <ul className="text-sm text-slate-300">{Object.entries(v.components).map(([id, qty]) => <li key={id}>{qty} {items.find(p => p.id === Number(id))?.measurementUnit ?? "unidad"} × {items.find(p => p.id === Number(id))?.name ?? "Producto no disponible"}</li>)}</ul>}
           {selected[v.id] !== undefined && <label className="block text-sm">Unidades por combo<input form="combo-form" type="number" min="1" max="100000" required className="inputRan mt-1 w-full rounded p-2" value={selected[v.id]} onChange={e => setSelected(prev => ({ ...prev, [v.id]: e.target.value }))} /></label>}
         </article>)}</div>}
@@ -104,4 +121,21 @@ function StockEditor({ item, onSaved, onError }) {
     finally { setSaving(false); }
   };
   return <div className="flex items-end gap-2"><label className="min-w-0 flex-1 text-sm">Existencia total<input aria-label={`Existencia de ${item.name} ${item.sku}`} type="number" min="0" step="0.001" className="inputRan mt-1 w-full rounded p-2" value={draft?.value ?? item.stockQuantity ?? ""} placeholder="Configurar" onChange={e => setDraft(prev => ({ value: e.target.value, expected: prev ? prev.expected : item.stockQuantity }))} /></label><span className="pb-2 text-sm">{item.measurementUnit ?? "unidad"}</span><button type="button" className="admin-secondary px-2 py-2" disabled={saving || !draft || draft.value === "" || !Number.isFinite(Number(draft.value)) || Number(draft.value) < 0} onClick={save}>{saving ? "…" : "Guardar"}</button></div>;
+}
+
+function MinimumStockEditor({ item, onSaved, onError, onNotice }) {
+  const [value, setValue] = useState(item.minimumStockQuantity ?? "");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setValue(item.minimumStockQuantity ?? ""), [item.id, item.minimumStockQuantity]);
+  const save = async () => {
+    setSaving(true); onNotice("");
+    try {
+      await setMinimumStock(item.id, value === "" ? null : Number(value));
+      onNotice(value === "" ? "Se quitó el mínimo de reposición." : "Mínimo de reposición actualizado.");
+      await onSaved();
+    } catch (e) { onError(inventoryError(e)); }
+    finally { setSaving(false); }
+  };
+  const unchanged = String(value) === String(item.minimumStockQuantity ?? "");
+  return <div className="flex items-end gap-2"><label className="min-w-0 flex-1 text-sm">Mínimo de reposición<input aria-label={`Mínimo de ${item.name} ${item.sku}`} type="number" min="0" step="0.001" className="inputRan mt-1 w-full rounded p-2" value={value} placeholder="Sin configurar" onChange={e => setValue(e.target.value)} /></label><span className="pb-2 text-sm">{item.measurementUnit ?? "unidad"}</span><button type="button" className="admin-secondary px-2 py-2" disabled={saving || unchanged || (value !== "" && (!Number.isFinite(Number(value)) || Number(value) < 0))} onClick={save}>{saving ? "…" : "Guardar mínimo"}</button></div>;
 }

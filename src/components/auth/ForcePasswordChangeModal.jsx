@@ -4,7 +4,9 @@ import { useAuth } from "../../store/auth";
 
 export default function ForcePasswordChangeModal() {
   const required = useAuth((state) => state.mustChangePassword);
-  const clearRequirement = useAuth((state) => state.clearPasswordChangeRequirement);
+  const login = useAuth((state) => state.login);
+  const email = useAuth((state) => state.email);
+  const empresaSlug = useAuth((state) => state.empresaSlug);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
@@ -19,7 +21,7 @@ export default function ForcePasswordChangeModal() {
     setSaving(true); setError("");
     try {
       await changePassword({ currentPassword, newPassword });
-      clearRequirement();
+      await login(email, newPassword, empresaSlug);
     } catch (cause) {
       setError(cause?.response?.data?.error ?? "No se pudo actualizar la contraseña.");
     } finally { setSaving(false); }

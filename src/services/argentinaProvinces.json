@@ -1,0 +1,170 @@
+[
+  {
+    "name": "Ciudad Autónoma de Buenos Aires",
+    "capital": "Ciudad Autónoma de Buenos Aires",
+    "latitude": -34.6037,
+    "longitude": -58.3816,
+    "zoom": 12
+  },
+  {
+    "name": "Neuquén",
+    "capital": "Neuquén",
+    "latitude": -38.9516,
+    "longitude": -68.0591,
+    "zoom": 12
+  },
+  {
+    "name": "San Luis",
+    "capital": "San Luis",
+    "latitude": -33.3017,
+    "longitude": -66.3378,
+    "zoom": 12
+  },
+  {
+    "name": "Santa Fe",
+    "capital": "Santa Fe",
+    "latitude": -31.6333,
+    "longitude": -60.7,
+    "zoom": 12
+  },
+  {
+    "name": "La Rioja",
+    "capital": "La Rioja",
+    "latitude": -29.4131,
+    "longitude": -66.8558,
+    "zoom": 12
+  },
+  {
+    "name": "Catamarca",
+    "capital": "San Fernando del Valle de Catamarca",
+    "latitude": -28.4696,
+    "longitude": -65.7795,
+    "zoom": 12
+  },
+  {
+    "name": "Tucumán",
+    "capital": "San Miguel de Tucumán",
+    "latitude": -26.8083,
+    "longitude": -65.2176,
+    "zoom": 12
+  },
+  {
+    "name": "Chaco",
+    "capital": "Resistencia",
+    "latitude": -27.4514,
+    "longitude": -58.9867,
+    "zoom": 12
+  },
+  {
+    "name": "Formosa",
+    "capital": "Formosa",
+    "latitude": -26.1775,
+    "longitude": -58.1781,
+    "zoom": 12
+  },
+  {
+    "name": "Santa Cruz",
+    "capital": "Río Gallegos",
+    "latitude": -51.623,
+    "longitude": -69.2168,
+    "zoom": 12
+  },
+  {
+    "name": "Chubut",
+    "capital": "Rawson",
+    "latitude": -43.3002,
+    "longitude": -65.1023,
+    "zoom": 12
+  },
+  {
+    "name": "Mendoza",
+    "capital": "Mendoza",
+    "latitude": -32.8895,
+    "longitude": -68.8458,
+    "zoom": 12
+  },
+  {
+    "name": "Entre Ríos",
+    "capital": "Paraná",
+    "latitude": -31.7319,
+    "longitude": -60.5238,
+    "zoom": 12
+  },
+  {
+    "name": "San Juan",
+    "capital": "San Juan",
+    "latitude": -31.5375,
+    "longitude": -68.5364,
+    "zoom": 12
+  },
+  {
+    "name": "Jujuy",
+    "capital": "San Salvador de Jujuy",
+    "latitude": -24.1858,
+    "longitude": -65.2995,
+    "zoom": 12
+  },
+  {
+    "name": "Santiago del Estero",
+    "capital": "Santiago del Estero",
+    "latitude": -27.7834,
+    "longitude": -64.2642,
+    "zoom": 12
+  },
+  {
+    "name": "Río Negro",
+    "capital": "Viedma",
+    "latitude": -40.8135,
+    "longitude": -62.9967,
+    "zoom": 12
+  },
+  {
+    "name": "Corrientes",
+    "capital": "Corrientes",
+    "latitude": -27.4692,
+    "longitude": -58.8306,
+    "zoom": 12
+  },
+  {
+    "name": "Misiones",
+    "capital": "Posadas",
+    "latitude": -27.3671,
+    "longitude": -55.8961,
+    "zoom": 12
+  },
+  {
+    "name": "Salta",
+    "capital": "Salta",
+    "latitude": -24.7821,
+    "longitude": -65.4232,
+    "zoom": 12
+  },
+  {
+    "name": "Córdoba",
+    "capital": "Córdoba",
+    "latitude": -31.4201,
+    "longitude": -64.1888,
+    "zoom": 12
+  },
+  {
+    "name": "Buenos Aires",
+    "capital": "La Plata",
+    "latitude": -34.9214,
+    "longitude": -57.9545,
+    "zoom": 12
+  },
+  {
+    "name": "La Pampa",
+    "capital": "Santa Rosa",
+    "latitude": -36.6203,
+    "longitude": -64.2906,
+    "zoom": 12
+  },
+  {
+    "name": "Tierra del Fuego, Antártida e Islas del Atlántico Sur",
+    "capital": "Ushuaia",
+    "latitude": -54.8019,
+    "longitude": -68.303,
+    "zoom": 12
+  }
+]
