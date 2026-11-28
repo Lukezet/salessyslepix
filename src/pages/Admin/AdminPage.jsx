@@ -14,6 +14,7 @@ import InventoryPage from "./InventoryPage";
 import ModulesPage from "./ModulesPage";
 import { useAuth } from "../../store/auth";
 import UsersPage from "./UsersPage";
+import IngredientsPage from "./IngredientsPage";
 import { hasPermission } from "../../services/permissions";
 
 function formatPrice(n) {
@@ -438,6 +439,7 @@ export default function AdminPage() {
   if (section === "coordination" && session.roles.some(role => ["Admin", "PlatformAdmin", "RealEstateCoordinator"].includes(role))) return <CoordinatorSchedulePage />;
   if (section === "modules" && isPlatformAdmin) return <ModulesPage />;
   if (section === "inventory" && hasPermission(session, "inventory.read")) return <InventoryPage />;
+  if (section === "ingredients" && hasPermission(session, "inventory.read")) return <IngredientsPage />;
   if (section === "products" && hasPermission(session, "catalog.manage")) return <ProductAdminPage />;
   if (section === "panel") return isPlatformAdmin ? <ClientsPage /> : <PanelOverview />;
   if (isPlatformAdmin) return <ClientsPage />;

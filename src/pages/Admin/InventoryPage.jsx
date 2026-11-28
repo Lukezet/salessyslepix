@@ -97,7 +97,7 @@ export default function InventoryPage() {
   };
   if (!enabled) return <section className="admin-premium"><div className="admin-shell">Tienda no está habilitada para esta empresa.</div></section>;
   return <section className="admin-premium"><div className="admin-shell space-y-6">
-    <div className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="admin-title">Stock y promociones</h1><p className="admin-subtitle mt-3">Cada venta descuenta sus productos. Al cancelar, las unidades vuelven al stock.</p></div>{canCatalog && <Link className="admin-secondary p-3" to="?section=products">Ver catálogo</Link>}</div>
+    <div className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="admin-title">Stock y promociones</h1><Link className="admin-secondary mt-4 inline-flex px-3 py-2" to="?section=ingredients">Gestionar insumos</Link><p className="admin-subtitle mt-3">Cada venta descuenta sus productos. Al cancelar, las unidades vuelven al stock.</p></div>{canCatalog && <Link className="admin-secondary p-3" to="?section=products">Ver catálogo</Link>}</div>
     {error && <p role="alert" className="rounded-xl bg-red-500/15 p-4 text-red-200">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-cyan-500/15 p-4 text-cyan-100">{notice}</p>}
     <div className={`grid gap-6 ${canCatalog ? "xl:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>

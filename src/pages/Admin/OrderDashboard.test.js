@@ -33,7 +33,7 @@ test("sales, products and price panels open below the navbar, resize and close w
         builder.onResolve({ filter: /store\/tenantConfig$/ }, () => ({ path: "tenant", namespace: "fixture" }));
         builder.onResolve({ filter: /store\/auth$/ }, () => ({ path: "auth", namespace: "fixture" }));
         builder.onResolve({ filter: /components\/Admin\/(ProductForm|ProductBulkImport|PriceIncreasePanel)$/ }, () => ({ path: "child", namespace: "fixture" }));
-        builder.onResolve({ filter: /^\.\/(ClientsPage|ClientCreatePage|CoordinatorSchedulePage|InventoryPage|ModulesPage|UsersPage)$/ }, () => ({ path: "child", namespace: "fixture" }));
+        builder.onResolve({ filter: /^\.\/(ClientsPage|ClientCreatePage|CoordinatorSchedulePage|InventoryPage|ModulesPage|UsersPage|IngredientsPage)$/ }, () => ({ path: "child", namespace: "fixture" }));
         builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: args.path === "tenant"
           ? 'export const useTenantConfig = selector => selector({ config: { name: "PuroHumo" }, isLoaded: true, features: { store: true } });'
           : args.path === "auth" ? 'export const useAuth = selector => selector({ roles: ["Admin"] });'

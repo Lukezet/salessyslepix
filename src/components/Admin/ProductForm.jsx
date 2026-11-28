@@ -58,6 +58,7 @@ export default function ProductForm({
   const [videoFiles, setVideoFiles] = useState([]);
   const [loading, setLoading] = useState(true);
   const [subproductBusy, setSubproductBusy] = useState(false);
+  const [subproductUnits, setSubproductUnits] = useState({});
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState(null);
   const { rate: usdRate, load } = useUsdRate();
@@ -387,7 +388,7 @@ const save = async () => {
     setErr(null);
 
     // Clonar el form actual
-    const payload = { ...form, brandId: form.brandId ?? 0, categoryId: form.categoryId ?? 0, currency, subproducts: form.subproducts == null ? (isNewProduct ? null : {}) : Object.fromEntries(Object.entries(form.subproducts).map(([id, qty]) => [id, Number(qty)])) };
+    const payload = { ...form, subproductUnits: Object.fromEntries(Object.keys(form.subproducts ?? {}).map(id => [id, subproductUnits[id]])), brandId: form.brandId ?? 0, categoryId: form.categoryId ?? 0, currency, subproducts: form.subproducts == null ? (isNewProduct ? null : {}) : Object.fromEntries(Object.entries(form.subproducts).map(([id, qty]) => [id, Number(qty)])) };
     if (videosEnabled(features, "store")) payload.videoUrls = [...(form.videoUrls ?? []), ...await Promise.all(videoFiles.map((file) => uploadVideo(file, "store")))];
     else delete payload.videoUrls;
     console.log()
@@ -616,7 +617,7 @@ const save = async () => {
         <div className="flex flex-wrap gap-3">{form.images.map((image, index) => <div key={image.url ?? image.previewUrl} className="relative"><img src={image.url ?? image.previewUrl} alt="" className="h-24 w-24 rounded object-cover" /><button type="button" aria-label="Quitar imagen" onClick={() => { if (image.previewUrl) URL.revokeObjectURL(image.previewUrl); setField("images", form.images.filter((_, i) => i !== index)); }} className="absolute right-0 top-0 rounded bg-red-800 px-2 text-white">×</button></div>)}</div>
       </section>
 
-      <SubproductEditor onBusyChange={setSubproductBusy} value={form.subproducts ?? null} onChange={value => setField("subproducts", value)} brandId={form.brandId} disabled={saving} />
+      <SubproductEditor onUnitsChange={setSubproductUnits} onBusyChange={setSubproductBusy} value={form.subproducts ?? null} onChange={value => setField("subproducts", value)} brandId={form.brandId} disabled={saving} />
 
       {/* Variantes */}
       <div>

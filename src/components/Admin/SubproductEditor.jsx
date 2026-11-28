@@ -2,10 +2,11 @@ import IngredientGroupSelector from "./IngredientGroupSelector";
 import MeasurementUnitSelector from "./MeasurementUnitSelector";
 import { useProductFormFields } from "../../hooks/useProductFormFields";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { filterSubproducts } from "../../utils/filterSubproducts";
 import { createSubproduct, getInventory, inventoryError, getIngredientGroups, createIngredientGroup, assignIngredientGroup } from "../../services/inventory";
 
-export default function SubproductEditor({ value, onChange, brandId, disabled, onBusyChange }) {
+export default function SubproductEditor({ value, onChange, brandId, disabled, onBusyChange, onUnitsChange }) {
   const { required } = useProductFormFields();
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [groups, setGroups] = useState([]);
@@ -21,6 +22,7 @@ export default function SubproductEditor({ value, onChange, brandId, disabled, o
   const enabled = value !== null;
   const filteredItems = filterSubproducts(items, groupFilter, search);
   const selectedItems = Object.entries(value ?? {});
+  useEffect(() => { onUnitsChange?.(Object.fromEntries(items.map(item => [item.id, item.measurementUnit ?? "unidad"]))); }, [items, onUnitsChange]);
   useEffect(() => {
     let alive = true;
     Promise.all([getInventory(), getIngredientGroups()]).then(([data, loadedGroups]) => { if (alive) { setItems(data.filter(p => p.isSubproduct)); setGroups(loadedGroups); } })
@@ -86,7 +88,7 @@ export default function SubproductEditor({ value, onChange, brandId, disabled, o
       </div>)}
       </div></section>}
       <div className="border-t pt-4 space-y-3">
-        <h3 className="font-bold">Crear y añadir un subproducto</h3>
+        <h3 className="font-bold">Crear y añadir un subproducto</h3><Link className="inline-block underline underline-offset-4" to="?section=ingredients" target="_blank" rel="noopener noreferrer">Administrar insumos en otra pestaña</Link>
         <label className="block">Nombre<input required={required("name")} maxLength="200" className="inputRan w-full rounded p-2 mt-1" value={name} onChange={e => setName(e.target.value)} placeholder="Roquefort" /></label>
         <IngredientGroupSelector groups={groups} value={selectedGroup} onChange={setSelectedGroup} onCreate={createGroup} disabled={busy} /><div className="grid grid-cols-2 gap-3"><label className="block">Stock inicial<input required={required("stockQuantity")} type="number" min="0" step="0.001" className="inputRan w-full rounded p-2 mt-1" value={stock} onChange={e => setStock(e.target.value)} /></label><MeasurementUnitSelector value={unit} onChange={setUnit} disabled={busy} /></div>
         <button type="button" className="admin-secondary p-2" disabled={(required("name") && !name.trim()) || !Number.isFinite(Number(stock)) || Number(stock) < 0 || Number(stock) > 2147483647} onClick={create}>{busy ? "Creando…" : "+ Crear y añadir"}</button>
