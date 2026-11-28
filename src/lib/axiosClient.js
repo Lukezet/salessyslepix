@@ -37,6 +37,9 @@ axiosClient.interceptors.response.use(
       
       switch (status) {
         case 401:
+          if (error.config?.headers?.Authorization && !error.config?.url?.startsWith("/api/auth/")) {
+            window.dispatchEvent(new Event("apigrafa:session-expired"));
+          }
           errorMessage = data.message || 'Email o contraseña incorrectos';
           break;
         case 400:

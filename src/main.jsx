@@ -15,6 +15,7 @@ const TermsPage = lazy(() => import("./pages/TermsPage"));
 
 import RequireAuth from "./components/auth/RequireAuth";
 import RequireRole from "./components/auth/RequireRole";
+import { COMPANY_ROLES } from "./services/permissions";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <BrowserRouter>
@@ -42,7 +43,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           path="ordersDashboard"
           element={
             <RequireAuth>
-              <RequireRole allowed={["Admin", "Employee"]}>
+              <RequireRole allowed={COMPANY_ROLES}>
                 <OrdersDashboard />
               </RequireRole>
             </RequireAuth>
@@ -62,7 +63,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           path="admin"
           element={
             <RequireAuth>
-              <RequireRole allowed={["Admin", "Employee"]}>
+              <RequireRole allowed={COMPANY_ROLES}>
                 <AdminPage />
               </RequireRole>
             </RequireAuth>
@@ -72,7 +73,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           path="ordersDashboard"
           element={
             <RequireAuth>
-              <RequireRole allowed={["Admin", "Employee"]}>
+              <RequireRole allowed={COMPANY_ROLES}>
                 <OrdersDashboard />
               </RequireRole>
             </RequireAuth>

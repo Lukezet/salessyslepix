@@ -4,7 +4,7 @@ import { orderStateLabel } from "../utils/orderState";
 
 const STATUS = ["Pending", "Approved", "Delivered", "Cancelled"];
 
-export default function StateDropdown({ o, onChangeState }) {
+export default function StateDropdown({ o, onChangeState, canCancel = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -32,7 +32,7 @@ export default function StateDropdown({ o, onChangeState }) {
 
       {open && (
         <div className="absolute right-0 top-full z-20 bg-white border rounded-xl shadow p-1 mt-1 min-w-[160px]">
-          {STATUS.map((st) => (
+          {STATUS.filter(st => canCancel || (st !== "Cancelled" && o.state !== "Cancelled")).map((st) => (
             <button
               key={st}
               onClick={(e) => {

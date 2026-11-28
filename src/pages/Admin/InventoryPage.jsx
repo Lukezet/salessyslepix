@@ -1,3 +1,5 @@
+import { useAuth } from "../../store/auth";
+import { hasPermission } from "../../services/permissions";
 import MediaAddButton from "../../components/MediaAddButton";
 import { uploadProductImage } from "../../services/catalog";
 import { useProductFormFields } from "../../hooks/useProductFormFields";
@@ -10,6 +12,10 @@ import { useTenantConfig } from "../../store/tenantConfig";
 const money = (value) => Number(value).toLocaleString("es-AR", { style: "currency", currency: "ARS" });
 
 export default function InventoryPage() {
+  const session = useAuth(s => s);
+  const canCatalog = hasPermission(session, "catalog.manage");
+  const canManage = hasPermission(session, "inventory.manage");
+  const canAdjust = hasPermission(session, "inventory.adjust");
   const { required } = useProductFormFields();
   const [images, setImages] = useState([]);
   const enabled = useTenantConfig(s => s.isLoaded && s.features.store);
@@ -80,10 +86,10 @@ export default function InventoryPage() {
   };
   if (!enabled) return <section className="admin-premium"><div className="admin-shell">Tienda no está habilitada para esta empresa.</div></section>;
   return <section className="admin-premium"><div className="admin-shell space-y-6">
-    <div className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="admin-title">Stock y promociones</h1><p className="admin-subtitle mt-3">Cada venta descuenta sus productos. Al cancelar, las unidades vuelven al stock.</p></div><Link className="admin-secondary p-3" to="?section=products">Ver catálogo</Link></div>
+    <div className="flex flex-wrap items-end justify-between gap-4"><div><h1 className="admin-title">Stock y promociones</h1><p className="admin-subtitle mt-3">Cada venta descuenta sus productos. Al cancelar, las unidades vuelven al stock.</p></div>{canCatalog && <Link className="admin-secondary p-3" to="?section=products">Ver catálogo</Link>}</div>
     {error && <p role="alert" className="rounded-xl bg-red-500/15 p-4 text-red-200">{error}</p>}
     {notice && <p role="status" className="rounded-xl bg-cyan-500/15 p-4 text-cyan-100">{notice}</p>}
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div className={`grid gap-6 ${canCatalog ? "xl:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
       <div className="admin-glass rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap justify-between gap-3"><div><h2 className="text-xl font-bold">Productos, subproductos y existencias</h2><p className="text-sm text-slate-300">Actualización cada 5 segundos{updated ? ` · ${updated.toLocaleTimeString("es-AR")}` : ""}</p></div><button type="button" onClick={load} className="admin-secondary px-3">Actualizar</button></div>
         <p className="text-sm text-slate-300">Cargá el stock inicial para activar el control. Los productos sin configurar conservan su venta sin límite. Seleccioná productos para armar una promo.</p>
@@ -91,17 +97,17 @@ export default function InventoryPage() {
         <label className="block">Buscar producto o SKU<input className="inputRan mt-2 w-full rounded-lg p-3" value={search} onChange={e => setSearch(e.target.value)} placeholder="Gaseosa, hamburguesa…" /></label>
         {kind !== "products" && <label className="block text-sm">Grupo interno de insumos<select value={groupFilter} onChange={e => setGroupFilter(e.target.value)} className="inputRan mt-1 w-full rounded p-2"><option value="all">Todos los grupos</option><option value="none">Sin grupo</option>{groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select><span className="mt-1 block text-slate-300">Los grupos son internos y no crean categorías en el catálogo.</span></label>}
         {loading ? <p role="status">Cargando inventario…</p> : <div className="grid gap-3 md:grid-cols-2">{items.filter(v => (kind === "all" || (kind === "subproducts" ? v.isSubproduct : !v.isSubproduct))).filter(v => kind === "products" || groupFilter === "all" || (v.isSubproduct && (groupFilter === "none" ? !v.ingredientGroupId : v.ingredientGroupId === Number(groupFilter)))).filter(v => `${v.name} ${v.sku}`.toLowerCase().includes(search.toLowerCase())).map(v => <article key={v.id} className="admin-card rounded-xl p-4 space-y-3">
-          <div className="flex items-start gap-3">{!v.isCombo && !v.isSubproduct && <input type="checkbox" aria-label={`Agregar ${v.name} ${v.sku} al combo`} className="mt-1 h-5 w-5" disabled={(!v.hasSubproducts && v.stockQuantity == null) || v.isDisabled || saving} checked={selected[v.id] !== undefined} onChange={e => setSelected(prev => { const next = { ...prev }; if (e.target.checked) next[v.id] = 1; else delete next[v.id]; return next; })} />}<div><h3 className="font-bold">{v.name}</h3><p className="text-xs text-slate-300">{v.sku}</p></div></div>
+          <div className="flex items-start gap-3">{canCatalog && !v.isCombo && !v.isSubproduct && <input type="checkbox" aria-label={`Agregar ${v.name} ${v.sku} al combo`} className="mt-1 h-5 w-5" disabled={(!v.hasSubproducts && v.stockQuantity == null) || v.isDisabled || saving} checked={selected[v.id] !== undefined} onChange={e => setSelected(prev => { const next = { ...prev }; if (e.target.checked) next[v.id] = 1; else delete next[v.id]; return next; })} />}<div><h3 className="font-bold">{v.name}</h3><p className="text-xs text-slate-300">{v.sku}</p></div></div>
           <p>{!v.isSubproduct && <>{v.currency} {Number(v.price).toLocaleString("es-AR")}</>} {v.isSubproduct && <span className="admin-chip">Subproducto · uso interno</span>} {v.hasSubproducts && <span className="admin-chip">Compuesto por subproductos</span>} {v.isCombo && <span className="admin-chip ml-2">Combo</span>}</p>
           <p className={v.available === 0 ? "text-amber-200" : "text-cyan-100"}>{v.isDisabled ? "Inhabilitado" : v.available == null ? "Stock sin configurar" : `${v.available} ${v.isCombo ? "combos disponibles" : `${v.measurementUnit ?? "unidad"} disponibles`}`}</p>
-          {v.isSubproduct && <IngredientGroupSelector groups={groups} value={v.ingredientGroupId} disabled={groupSaving} onCreate={createGroup} onChange={group => changeGroup(v.id, group)} />}
-          {!v.isCombo && !v.hasSubproducts && <StockEditor item={v} onSaved={load} onError={setError} />}
+          {v.isSubproduct && <IngredientGroupSelector groups={groups} value={v.ingredientGroupId} disabled={groupSaving || !canManage} onCreate={createGroup} onChange={group => changeGroup(v.id, group)} />}
+          {canAdjust && !v.isCombo && !v.hasSubproducts && <StockEditor item={v} onSaved={load} onError={setError} />}
           {(v.isCombo || v.hasSubproducts) && <ul className="text-sm text-slate-300">{Object.entries(v.components).map(([id, qty]) => <li key={id}>{qty} {items.find(p => p.id === Number(id))?.measurementUnit ?? "unidad"} × {items.find(p => p.id === Number(id))?.name ?? "Producto no disponible"}</li>)}</ul>}
           {selected[v.id] !== undefined && <label className="block text-sm">Unidades por combo<input form="combo-form" type="number" min="1" max="100000" required className="inputRan mt-1 w-full rounded p-2" value={selected[v.id]} onChange={e => setSelected(prev => ({ ...prev, [v.id]: e.target.value }))} /></label>}
         </article>)}</div>}
         {!loading && items.length === 0 && <p>Primero creá productos y sus variantes en el catálogo.</p>}
       </div>
-      <form id="combo-form" onSubmit={save} className="admin-glass h-fit rounded-2xl p-5 space-y-5 xl:sticky xl:top-6">
+      {canCatalog && <form id="combo-form" onSubmit={save} className="admin-glass h-fit rounded-2xl p-5 space-y-5 xl:sticky xl:top-6">
         <h2 className="text-xl font-bold">Crear promo o combo</h2>
         <label className="block">Nombre<input required={required("name")} maxLength="200" className="inputRan mt-2 w-full rounded-lg p-3" placeholder="Combo 1" value={name} onChange={e => setName(e.target.value)} /></label>
         <label className="block">Precio final en pesos<MoneyInput required={required("price")} min="0" max="999999999" step="0.01" className="inputRan mt-2 w-full rounded-lg p-3" placeholder="5000" value={price} onValueChange={value => setPrice(value)} /></label>
@@ -110,7 +116,7 @@ export default function InventoryPage() {
         {chosen.length > 0 && <div className="border-t border-white/15 pt-4 space-y-2"><p>Stock para {available} combos</p>{regular != null && <p className="text-sm text-slate-300">Por separado: {money(regular)}{Number(price) > 0 && Number(price) < regular ? ` · Ahorro: ${money(regular - Number(price))}` : ""}</p>}</div>}
         <button disabled={saving || !chosen.length || (required("name") && !name.trim())} className="admin-primary w-full p-3 disabled:opacity-50">{saving ? "Guardando…" : "Crear combo"}</button>
         <p className="text-xs text-slate-300">Hereda la categoría y marca de un componente. Podés editar precio, imágenes y habilitación desde el catálogo.</p>
-      </form>
+      </form>}
     </div>
   </div></section>;
 }

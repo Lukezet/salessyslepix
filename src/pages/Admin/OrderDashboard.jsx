@@ -5,6 +5,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { getOrders, getOrdersSummary, deleteOrder, updateOrderState, updateOrder, searchProducts2} from "../../services/catalog";
 import { formatDateTime } from "../../utils/formatDateTime";
 import StateDropdown from "../../components/StateDropdown";
+import { useAuth } from "../../store/auth";
+import { hasPermission } from "../../services/permissions";
 import OrderWhatsAppActions from "../../components/OrderWhatsAppActions";
 import { orderStateLabel } from "../../utils/orderState";
 // ======================
@@ -32,6 +34,12 @@ const stateBg = {
 // Componente principal (100% JS, sin dependencias extras)
 // ======================
 export default function OrdersDashboard({ initialPageSize = 10, initialSearch = "", initialStateFilter = "" }) {
+  const session = useAuth(s => s);
+  const canRead = hasPermission(session, "orders.read");
+  const canEdit = hasPermission(session, "orders.edit");
+  const canCancel = hasPermission(session, "orders.cancel");
+  const canProgress = hasPermission(session, "orders.progress");
+  const canReport = hasPermission(session, "reports.read");
     // Buscador de productos/variantes
   const [prodQuery, setProdQuery] = useState("");
   const [prodResults, setProdResults] = useState([]);
@@ -65,6 +73,7 @@ export default function OrdersDashboard({ initialPageSize = 10, initialSearch = 
 
   // Carga de listado (paginado + filtros)
   useEffect(() => {
+    if (!canRead) return;
     let cancel = false;
     (async () => {
       setLoading(true);
@@ -81,10 +90,11 @@ export default function OrdersDashboard({ initialPageSize = 10, initialSearch = 
     return () => {
       cancel = true;
     };
-  }, [page, pageSize, searchTerm, stateFilter]);
+  }, [page, pageSize, searchTerm, stateFilter, canRead]);
 
   // Carga de resumen
   const loadSummary = async () => {
+    if (!canReport) return;
     try {
       const fromISO = new Date(summaryFrom).toISOString();
       const toISO = new Date(new Date(summaryTo).setHours(23, 59, 59, 999)).toISOString();
@@ -286,6 +296,7 @@ const closeProductPanel = () => { setProdOpen(false); };
     }
   };
 
+  if (!canRead) return <section className="admin-premium"><div className="admin-shell">Tu cuenta no tiene permiso para consultar pedidos.</div></section>;
   return (
     <div className="p-4 sm:p-6 space-y-6">
       {/* Header */}
@@ -351,7 +362,7 @@ const closeProductPanel = () => { setProdOpen(false); };
       </div>
 
       {/* Resumen por estado (lista simple, sin librerías) */}
-      <div className="rounded-2xl  shadow-lg p-4 space-y-3 ring-2 ring-amber-300 border-4 border-white  bg-neutral-100">
+      {canReport && <div className="rounded-2xl  shadow-lg p-4 space-y-3 ring-2 ring-amber-300 border-4 border-white  bg-neutral-100">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <h2 className="font-semibold">Resumen por estado (rango)</h2>
           <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
@@ -377,6 +388,7 @@ const closeProductPanel = () => { setProdOpen(false); };
         </ul>
       </div>
 
+      }
       {/* Tabla */}
       <div className="rounded-2xl  overflow-hidden">
         <div className="overflow-x-auto">
@@ -430,14 +442,14 @@ const closeProductPanel = () => { setProdOpen(false); };
                         Ver
                       </button>
                       <div className="relative group inline-block">
-                        <StateDropdown o={o} onChangeState={onChangeState} />
+                        {canProgress && <StateDropdown o={o} onChangeState={onChangeState} canCancel={canCancel} />}
                       </div>
-                      <button
+                      {canCancel && <button
                         onClick={() => setConfirmDelete(o)}
                         className="px-2.5 py-1.5 rounded-xl border text-xs hover:bg-rose-50 btn-custom hover:text-rose-600"
                       >
                         Eliminar
-                      </button>
+                      </button>}
                     </div>
                   </Td>
                 </tr>
@@ -482,7 +494,7 @@ const closeProductPanel = () => { setProdOpen(false); };
           </div>
         </div>
         <div className="flex gap-2">
-            {!editMode ? (
+            {canEdit && (!editMode ? (
               <button className="px-2.5 py-1.5 rounded-xl border text-xs btn-custom hover:bg-gray-50" onClick={onStartEdit}>
                 Editar
               </button>
@@ -495,7 +507,7 @@ const closeProductPanel = () => { setProdOpen(false); };
                   Cancelar
                 </button>
               </>
-            )}
+            ))}
           <button className="px-2.5 py-1.5 rounded-xl border text-xs btn-danger" onClick={() => { setSelected(null); setEditMode(false); setEditModel(null); }}>
             Cerrar
           </button>
