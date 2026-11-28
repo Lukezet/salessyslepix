@@ -43,7 +43,7 @@ test("sales, products and price panels open below the navbar, resize and close w
             export const deleteOrder = async () => {};
             export const updateOrderState = async () => {};
             export const updateOrder = async () => true;
-            export const searchProducts2 = async () => [];
+            export const searchProducts2 = async () => [{ id: 20, name: "Doble Bacon", images: [{ url: "/bacon.jpg" }], thumbnailUrl: "/bacon.jpg", variants: [{ id: 21, images: [], price: 11500 }] }];
             export const getProductsPaginated = async () => ({ items: [{ id: 1, name: "Hamburguesa", price: 5000, variants: [] }], totalPages: 1, totalCount: 1 });
             export const deleteProduct = async () => {};
             export const setProductVariantDisabled = async () => {};`, loader: "js" }));
@@ -79,6 +79,8 @@ test("sales, products and price panels open below the navbar, resize and close w
     assert.ok(detail.textContent.includes("Juan Díaz"));
     await click("Editar", detail);
     assert.ok([...detail.querySelectorAll("input")].some(input => input.value === "Juan Díaz"));
+    await click("Buscar", detail);
+    assert.equal(detail.querySelector('img[alt="Doble Bacon"]')?.getAttribute("src"), "/bacon.jpg");
     await click("Cancelar", detail);
     await click("Eliminar orden", detail);
     const confirmation = document.querySelector('[aria-label="Confirmar eliminación del pedido"]');

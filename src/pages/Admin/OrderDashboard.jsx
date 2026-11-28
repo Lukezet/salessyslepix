@@ -724,7 +724,7 @@ const closeProductPanel = () => { setProdOpen(false); };
 
                 <div className="max-h-[380px] overflow-auto p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(prodResults ?? []).map((p) => {
-                    const firstImg = p?.variants?.[0]?.images?.[0]?.url;
+                    const firstImg = p.thumbnailUrl;
                     return (
                       <div key={p.id} className="rounded-xl border-2 border-amber-400 bg-white overflow-hidden hover:shadow transition">
                         <div className="flex gap-3 p-3">
