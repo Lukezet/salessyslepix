@@ -80,7 +80,7 @@ test("sales, products and price panels open below the navbar, resize and close w
     await click("Editar", detail);
     assert.ok([...detail.querySelectorAll("input")].some(input => input.value === "Juan Díaz"));
     await click("Buscar", detail);
-    assert.equal(detail.querySelector('img[alt="Doble Bacon"]')?.getAttribute("src"), "/bacon.jpg");
+    assert.equal(detail.querySelector('img[alt="Doble Bacon"]')?.getAttribute("src"), "http://localhost/bacon.jpg");
     await click("Cancelar", detail);
     await click("Eliminar orden", detail);
     const confirmation = document.querySelector('[aria-label="Confirmar eliminación del pedido"]');

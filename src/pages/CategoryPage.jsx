@@ -4,6 +4,7 @@ import { getCategoryById, getProductsByCategoryId } from "../services/catalog";
 import { formatPrice } from "../utils/format";
 import AddButton from "../components/AddButton";
 import { useTenantPath } from "../utils/tenantPath";
+import { displayMedia } from "../services/displayMedia";
 
 export default function CategoryPage() {
   const navigate = useNavigate();
@@ -62,7 +63,7 @@ export default function CategoryPage() {
     const anyVarImg = p.variants?.[0]?.images?.slice().sort(bySort)?.[0]?.url;
     const prodImg = p.images?.slice().sort(bySort)?.[0]?.url;
 
-    return vImg || anyVarImg || prodImg || "/placeholder.png";
+    return displayMedia(vImg || anyVarImg || prodImg) || "/placeholder.png";
   };
   return (
     <section>

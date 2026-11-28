@@ -9,6 +9,7 @@ import { useAuth } from "../../store/auth";
 import { hasPermission } from "../../services/permissions";
 import OrderWhatsAppActions from "../../components/OrderWhatsAppActions";
 import { orderStateLabel } from "../../utils/orderState";
+import { displayMedia } from "../../services/displayMedia";
 // ======================
 // Utils
 // ======================
@@ -737,7 +738,7 @@ const closeProductPanel = () => { setProdOpen(false); };
 
                 <div className="max-h-[380px] overflow-auto p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(prodResults ?? []).map((p) => {
-                    const firstImg = p.thumbnailUrl;
+                    const firstImg = displayMedia(p.thumbnailUrl);
                     return (
                       <div key={p.id} className="rounded-xl border-2 border-amber-400 bg-white overflow-hidden hover:shadow transition">
                         <div className="flex gap-3 p-3">

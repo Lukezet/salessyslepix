@@ -1,4 +1,5 @@
 import { useProductFormFields } from "../../hooks/useProductFormFields";
+import { displayMedia } from "../../services/displayMedia";
 import SubproductEditor from "./SubproductEditor";
 import MoneyInput from "../MoneyInput";
 // src/admin/ProductForm.jsx
@@ -614,7 +615,7 @@ const save = async () => {
 
       <section className="admin-glass rounded-xl p-4 space-y-3"><h2 className="font-semibold">Imágenes del producto o promoción</h2>
         <MediaAddButton disabled={saving} onFiles={files => setField("images", [...form.images, ...files.map(file => ({ file, previewUrl: URL.createObjectURL(file) }))])} />
-        <div className="flex flex-wrap gap-3">{form.images.map((image, index) => <div key={image.url ?? image.previewUrl} className="relative"><img src={image.url ?? image.previewUrl} alt="" className="h-24 w-24 rounded object-cover" /><button type="button" aria-label="Quitar imagen" onClick={() => { if (image.previewUrl) URL.revokeObjectURL(image.previewUrl); setField("images", form.images.filter((_, i) => i !== index)); }} className="absolute right-0 top-0 rounded bg-red-800 px-2 text-white">×</button></div>)}</div>
+        <div className="flex flex-wrap gap-3">{form.images.map((image, index) => <div key={image.url ?? image.previewUrl} className="relative"><img src={image.previewUrl ?? displayMedia(image.url)} alt="" className="h-24 w-24 rounded object-cover" /><button type="button" aria-label="Quitar imagen" onClick={() => { if (image.previewUrl) URL.revokeObjectURL(image.previewUrl); setField("images", form.images.filter((_, i) => i !== index)); }} className="absolute right-0 top-0 rounded bg-red-800 px-2 text-white">×</button></div>)}</div>
       </section>
 
       <SubproductEditor onUnitsChange={setSubproductUnits} onBusyChange={setSubproductBusy} value={form.subproducts ?? null} onChange={value => setField("subproducts", value)} brandId={form.brandId} disabled={saving} />
@@ -727,7 +728,7 @@ const save = async () => {
                       <div className="flex flex-wrap gap-2 mt-2">
                         {v.images.map((img, j) => (
                           <div key={j} className="relative">
-                            <img src={img.url ?? img.previewUrl} alt="" className="w-24 h-20 object-cover rounded border" />
+                            <img src={img.previewUrl ?? displayMedia(img.url)} alt="" className="w-24 h-20 object-cover rounded border" />
                             <div className="absolute inset-x-0 bottom-0 bg-black/50 text-white text-[11px] px-1 py-0.5 flex items-center justify-between rounded-b">
                               <span>#{j + 1}</span>
                               <div className="flex gap-1">

@@ -7,6 +7,7 @@ import PublicationCatalog from "../components/publications/PublicationCatalog";
 import { useAuth } from "../store/auth";
 import { useTenantConfig } from "../store/tenantConfig";
 import { useTenantPath } from "../utils/tenantPath";
+import { displayMedia } from "../services/displayMedia";
 
 export default function Home() {
   const tenantPath = useTenantPath();
@@ -173,7 +174,7 @@ export default function Home() {
                 <div
                   className="absolute inset-0 bg-center bg-cover"
                   style={{
-                    backgroundImage: c.image ? `url(${c.image})` : "none",
+                    backgroundImage: displayMedia(c.image) ? `url("${displayMedia(c.image)}")` : "none",
                   }}
                 />
                 <div className="absolute inset-0 bg-black/50 group-hover:bg-black/20 transition-colors" />

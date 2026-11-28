@@ -16,6 +16,7 @@ import { useAuth } from "../../store/auth";
 import UsersPage from "./UsersPage";
 import IngredientsPage from "./IngredientsPage";
 import { hasPermission } from "../../services/permissions";
+import { displayMedia } from "../../services/displayMedia";
 
 function formatPrice(n) {
   const x = Number(n) || 0;
@@ -196,7 +197,7 @@ const filtered = useMemo(() => {
                     <td className="py-2 pr-2">
                       <div
                         className="w-16 h-12 bg-neutral-200 bg-center bg-cover rounded"
-                        style={{ backgroundImage: `url(${def?.images?.[0] ?? p.images?.[0] ?? ""})` }}
+                        style={{ backgroundImage: `url("${displayMedia(def?.images?.[0] ?? p.images?.[0]) ?? ""}")` }}
                         title={p.name}
                       />
                     </td>
@@ -257,7 +258,7 @@ const filtered = useMemo(() => {
                       <td className="py-2 pr-2">
                         <div
                           className="w-12 h-10 bg-neutral-200 bg-center bg-cover rounded"
-                          style={{ backgroundImage: `url(${v.images?.[0] ?? ""})` }}
+                          style={{ backgroundImage: `url("${displayMedia(v.images?.[0]) ?? ""}")` }}
                           title={v.sku}
                         />
                       </td>

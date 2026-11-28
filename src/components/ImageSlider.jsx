@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import LightboxModal from "./LightBoxModal";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import useSwipe from "../hooks/useSwipe";
+import { displayMedia } from "../services/displayMedia";
 
 const arrowClass = "absolute top-1/2 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-xl border border-neutral-200 bg-white text-neutral-800 shadow-sm transition hover:border-neutral-400 hover:bg-neutral-100 hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-700 focus-visible:ring-offset-2 active:scale-95 motion-reduce:transition-none";
 
@@ -10,7 +11,7 @@ export default function ImageSlider({ images = [], alt = "" }) {
   const slides = useMemo(() => {
     return images
       .map((img, i) => {
-        const url = typeof img === "string" ? img : img?.url;
+        const url = displayMedia(typeof img === "string" ? img : img?.url);
         if (!url) return null;
         const id = typeof img === "object" ? (img.id ?? img.Id) : null;
         // Key estable y única
