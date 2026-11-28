@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { getProductsByCategoryId } from "../services/catalog";
+import { getCategoryById, getProductsByCategoryId } from "../services/catalog";
 import { formatPrice } from "../utils/format";
 import AddButton from "../components/AddButton";
 import { useTenantPath } from "../utils/tenantPath";
@@ -27,15 +27,12 @@ export default function CategoryPage() {
         setErr(null);
         setNotFound(false);
         console.log("🚀 useEffect triggered for cid:", cid);
-        // Solo cargar productos - eliminar getCategoryById
-        const products = await getProductsByCategoryId(cid);
+        const [products, category] = await Promise.all([getProductsByCategoryId(cid), getCategoryById(cid)]);
 
         if (!alive) return;
         setItems(products);
 
-        // El nombre de categoría puede venir del backend junto con productos
-        // O lo puedes obtener de otra forma
-        setCat({ name: "Categoría" }); // Placeholder mientras optimizas backend
+        setCat(category);
       } catch (e) {
         if (!alive) return;
         if (e?.response?.status === 404) {
