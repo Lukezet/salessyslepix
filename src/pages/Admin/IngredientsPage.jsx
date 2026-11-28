@@ -123,11 +123,11 @@ export default function IngredientsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <Link
-              to="?section=inventory"
+              to="?section=products"
               className="mb-4 inline-flex items-center gap-2 text-sm text-sky-200"
             >
               <ArrowLeft size={16} />
-              Volver a Stock
+              Volver a Productos
             </Link>
             <h1 className="admin-title">Insumos</h1>
             <p className="admin-subtitle mt-3">

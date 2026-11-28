@@ -24,6 +24,7 @@ function formatPrice(n) {
 
 function ProductAdminPage() {
   const storeEnabled = useTenantConfig((state) => state.features.store);
+  const session = useAuth((state) => state);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(null);
   const [items, setItems] = useState([]);
@@ -142,8 +143,9 @@ const filtered = useMemo(() => {
     <section className="admin-premium tenant-product"><div className="admin-shell space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="flex-1"><h1 className="admin-title">Gestión de productos.</h1><p className="admin-subtitle mt-3">Inventario, variantes y precios con una vista clara para operar rápido.</p></div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link to="?section=inventory" className="admin-secondary px-3 py-3">Stock y promos</Link>
+          {hasPermission(session, "inventory.read") && <Link to="?section=ingredients" className="admin-secondary px-3 py-3">Insumos</Link>}
           <button className="admin-secondary px-3 py-3" onClick={() => setShowIncrease(true)}>Aumentos</button>
           <input
             className="inputRan rounded px-3 py-2 w-64 h-12"
