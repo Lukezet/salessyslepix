@@ -47,6 +47,9 @@ export async function createCategory(payload) {
   const { data } = await axiosClient.post("/api/Categories", payload);
   return data;
 }
+export async function saveHomeCategories(categories) {
+  await axiosClient.put("/api/Categories/home", { categories });
+}
 
 /* ========= PRODUCTOS (TIENDA) ========= */
 
