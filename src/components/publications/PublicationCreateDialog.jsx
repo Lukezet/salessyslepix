@@ -20,6 +20,8 @@ const PROPERTY_TYPES = [
   [4, "Local comercial"],
   [5, "Oficina"],
   [6, "Galpón"],
+  [7, "Pileta"],
+  [8, "Cabaña"],
 ];
 const bool = (value) =>
   value === "yes" ? true : value === "no" ? false : null;

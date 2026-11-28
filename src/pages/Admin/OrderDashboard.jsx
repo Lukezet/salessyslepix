@@ -601,6 +601,7 @@ const closeProductPanel = () => { setProdOpen(false); };
         <>
           <div className="mt-6">
             <h4 className="font-semibold mb-2">Detalle</h4>
+            {selected.details?.some(d => d.historicalDataIncomplete) && <p role="status" className="mb-3 rounded-xl bg-amber-100 p-3 text-sm text-amber-900">Esta venta tiene datos históricos incompletos de antes de guardar snapshots. Los datos faltantes no se reconstruyen desde el catálogo actual.</p>}
             <div className="rounded-2xl border-3 border-yellow-400 shadow-lg  shadow-neutral-400 overflow-x-auto">
               <table className="min-w-full text-sm">
                 <thead className="bg-neutral-800 border-y-2 border-amber-400  text-white text-left">
@@ -615,7 +616,7 @@ const closeProductPanel = () => { setProdOpen(false); };
                 <tbody>
                   {(selected.details || []).map((d, idx) => (
                     <tr key={idx} className="border-t">
-                      <Td className="max-w-[260px] truncate">{d.productName}</Td>
+                      <Td className="max-w-[260px]"><div className="truncate">{d.productName}</div><div className="text-xs text-gray-500">SKU: {d.productSku || "no guardado"} · Unidad: {d.measurementUnit || "no guardada"}</div>{d.historicalDataIncomplete && <span className="text-xs font-semibold text-amber-700">Historial incompleto</span>}</Td>
                       <Td className="max-w-[260px] truncate">{d.brandName}</Td>
                       <Td className="text-right">{d.quantity}</Td>
                       <Td className="text-right">{formatCurrency(d.unitPrice)}</Td>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTenantConfig } from "../store/tenantConfig";
 import { useCart } from "../store/cart";
@@ -19,6 +19,7 @@ export default function Checkout() {
   const clear = useCart((s) => s.clear);
   const cartScope = useCart((s) => s.scope);
 
+  const request = useRef(null);
   const [loading, setLoading] = useState(false);
   const [ok, setOk] = useState(false);
   const [orderId, setOrderId] = useState(null);
@@ -78,7 +79,9 @@ export default function Checkout() {
 
       const phone = internalStore ? null : await getEmpresaPhoneNumber();
       if (useCart.getState().scope !== cartScope) throw new Error("La tienda cambió. Revisá el carrito de la tienda actual antes de enviar el pedido.");
-      const order = await createOrder(payload);
+      const fingerprint = JSON.stringify({ cartScope, payload });
+      if (request.current?.fingerprint !== fingerprint) request.current = { fingerprint, key: crypto.randomUUID() };
+      const order = await createOrder(payload, request.current.key);
 
       clear(cartScope);
       if (useCart.getState().scope !== cartScope) return;

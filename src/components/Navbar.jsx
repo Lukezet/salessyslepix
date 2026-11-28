@@ -373,6 +373,7 @@ export default function Navbar() {
           open={openRefresh}
           onClose={handleCloseModal}
           onConfirm={handleConfirmRefresh}
+          allowManual={Boolean(hasPlatformAdminRole)}
         />
         <button
           aria-label={open ? "Cerrar menú" : "Abrir menú"}

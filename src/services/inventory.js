@@ -3,6 +3,9 @@ export async function getInventory() { return (await axiosClient.get("/api/inven
 export async function setStock(id, quantity, expectedQuantity) {
   await axiosClient.put(`/api/inventory/${id}/stock`, { quantity, expectedQuantity });
 }
+export async function setMinimumStock(id, minimumStockQuantity) {
+  await axiosClient.put(`/api/inventory/${id}/minimum-stock`, { minimumStockQuantity });
+}
 export async function createCombo(name, price, components, images) {
   return (await axiosClient.post("/api/inventory/combos", { name, price, components, images })).data;
 }

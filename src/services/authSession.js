@@ -4,6 +4,7 @@ export function createAuthState({ set, authLogin, logoutAuthSession, refreshAuth
 const AUTH_STORAGE_KEY = "lepix.auth.session";
 const REFRESH_MARKER_KEY = "lepix.auth.refresh-enabled";
 let authRevision = 0;
+let activePortal = null;
 const anonymous = { token: null, userId: null, userName: null, email: null, empresaId: null, empresaSlug: null, roles: [], permissions: [], isPrimaryAdmin: false, mustChangePassword: false, isAuthenticated: false };
 
 function restoreSession() {
@@ -51,6 +52,7 @@ return {
   sessionContext: undefined,
   initFromStorage: async (portalSlug = null) => {
     const revision = ++authRevision;
+    activePortal = portalSlug;
     const apply = (session) => {
       const allowed = sessionMatchesPortal(session, portalSlug);
       setAuthToken(allowed ? session.token : null);
@@ -76,8 +78,27 @@ return {
     }
   },
 
+  renewSession: async () => {
+    if (localStorage.getItem(REFRESH_MARKER_KEY) !== "1") return null;
+    const revision = authRevision;
+    try {
+      const session = sessionFromResponse(await refreshAuthSession());
+      if (revision !== authRevision || !sessionMatchesPortal(session, activePortal)) return null;
+      saveSession(session); setAuthToken(session.token);
+      set({ ...session, isAuthenticated: true, initialized: true });
+      return session.token;
+    } catch {
+      if (revision === authRevision) {
+        sessionStorage.removeItem(AUTH_STORAGE_KEY); localStorage.removeItem(REFRESH_MARKER_KEY);
+        setAuthToken(null); set({ ...anonymous, initialized: true });
+      }
+      return null;
+    }
+  },
+
   login: async (email, password, portalSlug = null) => {
     const revision = ++authRevision;
+    activePortal = portalSlug;
     const res = await authLogin({ email, password, portalSlug });
     if (revision !== authRevision) throw new Error("El portal cambió. Volvé a iniciar sesión.");
     // res: { token, userName, email, empresaId, roles }

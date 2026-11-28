@@ -45,7 +45,7 @@ function mapAddress(result) {
 
 /** An internal location picker. The precise coordinates are never used by public portal components. */
 export default function PropertyLocationPicker({ value, onChange }) {
-  const initialLocation = useInitialMapLocation("property-editor");
+  const initialLocation = useInitialMapLocation();
   const [status, setStatus] = useState("");
   const [searchCenter, setSearchCenter] = useState(null);
   const pending = useRef(null);
@@ -122,7 +122,7 @@ export default function PropertyLocationPicker({ value, onChange }) {
   const longitude = value.pinLongitude ?? value.addressLongitude ?? initialLocation?.longitude;
   return <section className="mt-5 border-t pt-5"><h3 className="text-base font-semibold">Ubicación</h3><p className="mt-1 text-sm text-neutral-600">La dirección se mantiene interna. En el portal público sólo se usa una ubicación aproximada.</p>
     <label className="mt-3 grid gap-1 text-sm"><span>Dirección</span><input required value={value.address} onChange={(event) => editAddress(event.target.value)} placeholder="Ej.: Av. Santa Fe 1800, Palermo, CABA" className="rounded-lg border px-3 py-2" /></label>
-    <div className="mt-3 h-64 overflow-hidden rounded-xl border border-neutral-200">{!initialLocation || latitude == null || longitude == null ? <div className="grid h-full place-items-center text-sm text-neutral-600">Preparando el mapa…</div> : <MapContainer center={[latitude, longitude]} zoom={value.pinLatitude != null ? 16 : initialLocation.zoom} className="h-full w-full" aria-label="Seleccionar ubicación del inmueble"><TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" /><SearchCenter position={searchCenter} /><MapClick onPick={reverseGeocode} />{value.pinLatitude != null && <Marker icon={locationIcon} position={[value.pinLatitude, value.pinLongitude]} />}</MapContainer>}</div>
+    <div className="mt-3 h-64 overflow-hidden rounded-xl border border-neutral-200">{!initialLocation || latitude == null || longitude == null ? <div className="grid h-full place-items-center text-sm text-neutral-600">Preparando el mapa…</div> : <MapContainer key={initialLocation.region ?? "default"} center={[latitude, longitude]} zoom={value.pinLatitude != null ? 16 : initialLocation.zoom} className="h-full w-full" aria-label="Seleccionar ubicación del inmueble"><TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" /><SearchCenter position={searchCenter} /><MapClick onPick={reverseGeocode} />{value.pinLatitude != null && <Marker icon={locationIcon} position={[value.pinLatitude, value.pinLongitude]} />}</MapContainer>}</div>
     <p className="mt-2 text-xs text-neutral-600">{status || "Hacé clic en el mapa para seleccionar una ubicación aproximada."}</p>
   </section>;
 }

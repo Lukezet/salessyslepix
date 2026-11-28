@@ -17,11 +17,15 @@ export async function closePublication(id) {
 
 export async function getPublicPublications(companySlug, params = {}) {
   const { signal, ...query } = params;
-  const { data } = await axiosClient.get(
-    `/api/public/companies/${encodeURIComponent(companySlug)}/publications`,
-    { params: query, signal },
-  );
-  return (Array.isArray(data) ? data : (data?.items ?? [])).map(normalizePublicationMedia);
+  const items = [];
+  for (let page = 1; page <= 100; page++) {
+    const { data } = await axiosClient.get(`/api/public/companies/${encodeURIComponent(companySlug)}/publications`,
+      { params: { ...query, page, pageSize: 100 }, signal });
+    const rows = Array.isArray(data) ? data : (data?.items ?? []);
+    items.push(...rows.map(normalizePublicationMedia));
+    if (rows.length < 100) return items;
+  }
+  throw new Error("Hay demasiadas publicaciones. Acotá la búsqueda.");
 }
 
 export async function getPublicPublication(companySlug, publicationSlug, options = {}) {

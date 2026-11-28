@@ -15,3 +15,5 @@ export async function getPublicVisitSlots(companySlug, params, options = {}) { c
 export async function requestPublicVisit(companySlug, payload, requestKey) { const { data } = await axiosClient.post(`/api/public/companies/${encodeURIComponent(companySlug)}/visit-appointments`, payload, { headers: { "Idempotency-Key": requestKey } }); return data; }
 
 export async function getPublicVisitPolicy(companySlug, options = {}) { const { data } = await axiosClient.get(`/api/public/companies/${encodeURIComponent(companySlug)}/visit-appointments/policy`, options); return data; }
+
+export async function sendVisitVerification(companySlug, email) { const { data } = await axiosClient.post(`/api/public/companies/${encodeURIComponent(companySlug)}/visit-appointments/verify-email`, { email }); return data; }

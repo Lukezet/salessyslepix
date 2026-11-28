@@ -1,12 +1,10 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import { resolveInitialMapLocation } from "../services/mapLocation";
+import { useTenantConfig } from "../store/tenantConfig";
 
-export function useInitialMapLocation(mapId) {
-  const [location, setLocation] = useState(null);
-  useEffect(() => {
-    let active = true;
-    resolveInitialMapLocation(mapId).then((result) => { if (active) setLocation(result); });
-    return () => { active = false; };
-  }, [mapId]);
-  return location;
+export function useInitialMapLocation(companySlug) {
+  const config = useTenantConfig((state) => state.config);
+  const province = config?.province;
+  const matchesCompany = Boolean(config) && (!companySlug || config.slug === companySlug);
+  return useMemo(() => matchesCompany ? resolveInitialMapLocation(province) : null, [matchesCompany, province]);
 }

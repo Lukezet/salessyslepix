@@ -166,8 +166,8 @@ export const listColors = () => axiosClient.get("/api/colors").then(r => r.data)
 export const listSizes  = () => axiosClient.get("/api/sizes").then(r => r.data);
 
 //Crear orden de compra
-export async function createOrder(payload) {
-  const { data } = await axiosClient.post("/api/Orders", payload);
+export async function createOrder(payload, requestKey) {
+  const { data } = await axiosClient.post("/api/Orders", payload, { headers: { "Idempotency-Key": requestKey } });
   return data;
 }
 
@@ -219,8 +219,11 @@ export async function authLogin({ email, password, portalSlug }) {
   return data; // { token, userName, email, empresaId, roles:[] }
 }
 export async function refreshAuthSession() {
-  const { data } = await axiosClient.post("/api/auth/refresh", undefined, { withCredentials: true });
-  return data;
+  const refresh = async () => {
+    const { data } = await axiosClient.post("/api/auth/refresh", undefined, { withCredentials: true });
+    return data;
+  };
+  return navigator.locks ? navigator.locks.request("lepix-refresh", refresh) : refresh();
 }
 export async function logoutAuthSession() {
   await axiosClient.post("/api/auth/logout", undefined, { withCredentials: true });

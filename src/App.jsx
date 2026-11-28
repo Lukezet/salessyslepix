@@ -4,10 +4,12 @@ import { useEffect, useLayoutEffect } from "react";
 import Navbar from "./components/Navbar";
 import { FloatingGuide } from "./components/guides/GuideButton";
 import { useAuth } from "./store/auth";
-import { useTenantConfig } from "./store/tenantConfig";
+import { useTenantBranding, useTenantConfig } from "./store/tenantConfig";
 import TenantBranding from "./components/tenant/TenantBranding";
 import PortalLoginPage from "./pages/PortalLoginPage";
 import { isVisitorPreview } from "./utils/visitorPreview";
+import LoginForm from "./components/auth/LoginForm";
+import { requiresPortalLogin } from "./services/portalAccess";
 
 export default function App() {
   const location = useLocation();
@@ -22,8 +24,9 @@ export default function App() {
   const tenantName = tenantConfig?.name ?? "";
   const sessionContext = useAuth((state) => state.sessionContext);
   const isAuthenticated = useAuth((state) => state.isAuthenticated);
+  const roles = useAuth((state) => state.roles);
+  const empresaSlug = useAuth((state) => state.empresaSlug);
   const storeInternal = useTenantConfig((state) => state.features.storeInternal);
-  const storeRoute = /\/(category|product|cart|checkout)(\/|$)/i.test(location.pathname);
   const authInitialized = useAuth((state) => state.initialized);
 
   useEffect(() => {
@@ -45,6 +48,10 @@ export default function App() {
     return <PublicPortalSkeleton />;
   }
 
+  if (requiresPortalLogin({ storeInternal, isAuthenticated, empresaSlug, clientSlug, roles })) {
+    return <><TenantBranding /><InternalPortalLogin config={tenantConfig} clientSlug={clientSlug} /></>;
+  }
+
   return (
     <div
       className="tenant-portal min-h-dvh w-full flex flex-col"
@@ -57,11 +64,23 @@ export default function App() {
       <Navbar />
       <FloatingGuide />
       <main className="flex-1 mx-4 mt-4">
-        {storeInternal && !isAuthenticated && storeRoute ? <p className="p-6 text-center">Iniciá sesión para acceder al catálogo de esta empresa.</p> : <Outlet />}
+        <Outlet />
       </main>
       <TenantFooter config={tenantConfig} tenantName={tenantName} clientSlug={clientSlug} />
     </div>
   );
+}
+
+function InternalPortalLogin({ config, clientSlug }) {
+  const { logoUrl } = useTenantBranding();
+  return <main className="tenant-portal grid min-h-dvh place-items-center p-5" style={{ backgroundColor: "var(--tenant-color-surface)", color: "var(--tenant-color-text)" }}>
+    <section className="w-full max-w-sm rounded-2xl bg-white p-6 text-neutral-900 shadow-xl">
+      {logoUrl && <img src={logoUrl} alt="" className="mx-auto mb-3 h-16 w-auto object-contain" />}
+      <h1 className="text-center text-xl font-semibold">{config?.name}</h1>
+      <p className="mb-4 mt-1 text-center text-sm text-neutral-600">Iniciá sesión para continuar.</p>
+      <LoginForm portalSlug={clientSlug} />
+    </section>
+  </main>;
 }
 
 function TenantFooter({ config, tenantName, clientSlug }) {

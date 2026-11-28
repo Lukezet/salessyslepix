@@ -5,6 +5,7 @@ export default function DolarRefreshModal({
   open,
   onClose,
   onConfirm, // (optionalRate:number|null) => Promise<{ rate:number }>
+  allowManual = false, // la cotización manual es global: sólo PlatformAdmin
 }) {
   const [value, setValue] = useState("");           // texto del input
   const [loading, setLoading] = useState(false);
@@ -17,10 +18,10 @@ export default function DolarRefreshModal({
 
   // botón deshabilitado si: cargando, cooldown, input inválido (si ingresó algo)
   const numericValue = useMemo(() => {
-    if (String(value).trim() === "") return null;
+    if (!allowManual || String(value).trim() === "") return null;
     const n = Number(String(value).replace(",", "."));
     return Number.isFinite(n) && n > 0 ? n : NaN;
-  }, [value]);
+  }, [value, allowManual]);
 
   const inputHasError = value.trim() !== "" && !Number.isFinite(numericValue);
   const disabled = loading || inCooldown || inputHasError;
@@ -64,14 +65,16 @@ export default function DolarRefreshModal({
         </div>
 
         <div className="flex items-center gap-2 mb-2">
-          <MoneyInput
-            placeholder="Ingresá un valor (opcional)"
-            value={value}
-            onValueChange={value => setValue(value)}
-            className={`flex-1 rounded-lg border px-3 py-2 bg-transparent outline-none inputRan mr-2
-              border-zinc-300 dark:border-zinc-700 focus:ring-2 focus:ring-zinc-400
-              ${inputHasError ? " ring-2 ring-red-500 border-red-500" : ""}`}
-          />
+          {allowManual && (
+            <MoneyInput
+              placeholder="Ingresá un valor (opcional)"
+              value={value}
+              onValueChange={value => setValue(value)}
+              className={`flex-1 rounded-lg border px-3 py-2 bg-transparent outline-none inputRan mr-2
+                border-zinc-300 dark:border-zinc-700 focus:ring-2 focus:ring-zinc-400
+                ${inputHasError ? " ring-2 ring-red-500 border-red-500" : ""}`}
+            />
+          )}
           <button
             onClick={handleConfirm}
             disabled={disabled}
@@ -85,7 +88,9 @@ export default function DolarRefreshModal({
         </div>
 
         <p className="text-sm opacity-80">
-          Si No introducís un valor, se consultará a la fuente y se refrescará.
+          {allowManual
+            ? "Si No introducís un valor, se consultará a la fuente y se refrescará."
+            : "Se consultará a la fuente y se refrescará la cotización."}
         </p>
 
         <div className="mt-4 flex justify-end">

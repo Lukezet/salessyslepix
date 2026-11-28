@@ -1,3 +1,4 @@
+import { readWorkbook } from "../../services/readWorkbook";
 import { useState } from "react";
 import JSZip from "jszip";
 import * as XLSX from "xlsx";
@@ -6,7 +7,7 @@ import { createPublication, uploadPropertyImage } from "../../services/publicati
 const COLUMNS = [
   ["title", "Título", "Texto", "Sí", "Título comercial"], ["description", "Descripción", "Texto", "Sí", "Descripción del inmueble"],
   ["price", "Precio", "Número", "Sí", "Importe sin separador de miles"], ["currency", "Moneda", "USD | ARS", "Sí", "Moneda del importe"], ["operation", "Operación", "Venta | Alquiler", "Sí", "Tipo de operación"],
-  ["property_type", "Tipo de inmueble", "Casa | Departamento | Terreno | Local comercial | Oficina | Galpón", "Sí", "Tipo de inmueble"],
+  ["property_type", "Tipo de inmueble", "Casa | Departamento | Terreno | Local comercial | Oficina | Galpón | Pileta | Cabaña", "Sí", "Tipo de inmueble"],
   ["street", "Calle", "Texto", "Sí", "Calle o dirección interna"], ["street_number", "Altura", "Texto", "No", "Numeración de la calle"],
   ["locality", "Localidad", "Texto", "No", "Barrio o localidad"], ["province", "Provincia", "Texto", "No", "Provincia"],
   ["latitude", "Latitud", "Número decimal", "Sí", "Latitud exacta; no se publica"], ["longitude", "Longitud", "Número decimal", "Sí", "Longitud exacta; no se publica"],
@@ -15,7 +16,7 @@ const COLUMNS = [
   ["photos", "Fotos", "Texto", "No", "Nombres de archivo separados por |. Ej.: casa-01.jpg|casa-02.jpg"],
 ];
 const COLUMN_BY_LABEL = Object.fromEntries(COLUMNS.map(([keyName, label]) => [label, keyName]));
-const propertyTypes = { casa: 1, departamento: 2, terreno: 3, "local comercial": 4, oficina: 5, galpón: 6, galpon: 6 };
+const propertyTypes = { casa: 1, departamento: 2, terreno: 3, "local comercial": 4, oficina: 5, galpón: 6, galpon: 6, pileta: 7, piscina: 7, cabaña: 8, cabana: 8 };
 const clean = (value) => String(value ?? "").trim();
 const key = (name) => clean(name).split(/[\\/]/).pop().toLowerCase();
 const numeric = (value) => value === "" || value == null ? null : Number(value);
@@ -73,7 +74,7 @@ export default function PropertyBulkImport({ onDone }) {
   const [rows, setRows] = useState([]); const [imageFiles, setImageFiles] = useState(new Map()); const [message, setMessage] = useState(""); const [importing, setImporting] = useState(false);
   const selectWorkbook = async (file) => {
     setMessage(""); if (!file) return;
-      try { const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" }); const sheet = workbook.Sheets[workbook.SheetNames[0]]; const parsed = XLSX.utils.sheet_to_json(sheet, { defval: "" }).map((row) => Object.fromEntries(Object.entries(row).map(([column, value]) => [COLUMN_BY_LABEL[column] ?? column, value]))); if (!parsed.length) throw new Error("La planilla no contiene inmuebles."); setRows(parsed); }
+      try { const parsed = (await readWorkbook(file, "properties")).map((row) => Object.fromEntries(Object.entries(row).map(([column, value]) => [COLUMN_BY_LABEL[column] ?? column, value]))); if (!parsed.length) throw new Error("La planilla no contiene inmuebles."); setRows(parsed); }
     catch (error) { setRows([]); setMessage(error.message || "No se pudo leer el Excel."); }
   };
   const selectImages = async (files) => { try { setImageFiles(await collectImages(files)); setMessage(""); } catch { setImageFiles(new Map()); setMessage("No se pudo leer el ZIP de fotos."); } };

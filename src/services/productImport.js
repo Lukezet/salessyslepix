@@ -1,3 +1,4 @@
+import { validateArchive } from "./importLimits.js";
 import * as XLSX from "xlsx";
 import JSZip from "jszip";
 
@@ -46,7 +47,9 @@ export function buildProductTemplate(lookups) {
 }
 
 export function readProductWorkbook(data) {
-  const workbook = XLSX.read(data, { type: "array" });
+  if (data.byteLength > 10 * 1024 * 1024) throw new Error("La planilla supera 10 MB.");
+  validateArchive(data);
+  const workbook = XLSX.read(data, { type: "array", sheetRows: 1002 });
   const sheet = workbook.Sheets.Productos;
   if (!sheet) throw new Error("Usá el modelo de Tienda: falta la hoja Productos.");
   const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
@@ -105,18 +108,24 @@ export function prepareProductImport(rows, lookups, images = new Map()) {
 
 export async function collectProductImages(files) {
   const images = new Map();
+  let totalBytes = 0;
   const add = (file) => {
+    if (images.size >= 200 || file.size > 8_000_000) throw new Error("Hasta 200 fotos de 8 MB cada una.");
     const key = fileKey(file.name);
     if (images.has(key)) throw new Error(`Foto repetida: ${file.name}. Usá nombres únicos.`);
+    totalBytes += file.size;
+    if (totalBytes > 64 * 1024 * 1024) throw new Error("Las fotos superan 64 MB en total.");
     images.set(key, file);
   };
   for (const file of Array.from(files ?? [])) {
     if (/\.zip$/i.test(file.name)) {
-      const zip = await JSZip.loadAsync(file);
+      if (file.size > 20 * 1024 * 1024) throw new Error("El ZIP supera 20 MB.");
+      const archive = await file.arrayBuffer(); validateArchive(archive, 64 * 1024 * 1024, 200);
+      const zip = await JSZip.loadAsync(archive);
       for (const entry of Object.values(zip.files)) {
         if (entry.dir || !/\.(jpe?g|png|webp)$/i.test(entry.name)) continue;
         const extension = entry.name.split(".").pop().toLowerCase();
-        add(new File([await entry.async("uint8array")], fileKey(entry.name), { type: extension === "png" ? "image/png" : extension === "webp" ? "image/webp" : "image/jpeg" }));
+        add(new File([await boundedZipEntry(entry)], fileKey(entry.name), { type: extension === "png" ? "image/png" : extension === "webp" ? "image/webp" : "image/jpeg" }));
       }
     } else if (/\.(jpe?g|png|webp)$/i.test(file.name)) add(file);
     else throw new Error(`Formato de imagen no admitido: ${file.name}.`);
@@ -147,4 +156,22 @@ export async function executeProductImport(products, { createProduct, uploadProd
     }
   }
   return { succeeded, failed };
+}
+
+function boundedZipEntry(entry) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let bytes = 0, failed = false;
+    const stream = entry.internalStream("uint8array");
+    stream.on("data", chunk => {
+      if (failed) return;
+      bytes += chunk.length;
+      if (bytes > 8_000_000) { failed = true; stream.pause(); reject(new Error("Una foto del ZIP supera 8 MB.")); return; }
+      chunks.push(chunk);
+    }).on("error", reject).on("end", () => {
+      if (failed) return;
+      const output = new Uint8Array(bytes); let offset = 0;
+      for (const chunk of chunks) { output.set(chunk, offset); offset += chunk.length; }
+      resolve(output);
+    }).resume();
+  });
 }
