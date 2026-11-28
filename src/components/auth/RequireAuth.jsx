@@ -13,7 +13,7 @@ export default function RequireAuth({ children }) {
 
   // hidrata por si refrescan la página
   useEffect(() => {
-    if (!isAuthenticated) initFromStorage();
+    if (!isAuthenticated) initFromStorage(clientSlug ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -22,7 +22,7 @@ export default function RequireAuth({ children }) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/" replace state={{ from: location, reason: "auth" }} />;
+    return <Navigate to={clientSlug ? `/${clientSlug}/home?login=1` : "/?login=1"} replace state={{ from: location, reason: "auth" }} />;
   }
 
   // Un usuario de empresa sólo puede abrir rutas privadas de su propio portal.

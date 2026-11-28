@@ -39,6 +39,11 @@ export default function Navbar() {
   const isPlatformAdmin = location.pathname.startsWith("/admin");
   const isCheckout = location.pathname.endsWith("/checkout");
   const isVisitorPreview = getVisitorPreviewMode(location.search);
+  useEffect(() => {
+    if (clientSlug && !isAuth && !isVisitorPreview && new URLSearchParams(location.search).get("login") === "1") {
+      setLoginOpen(true);
+    }
+  }, [clientSlug, isAuth, isVisitorPreview, location.search]);
   const isPublicClientPortal = Boolean(clientSlug);
   const homeHref = isPlatformAdmin
     ? "/admin?section=clients"
