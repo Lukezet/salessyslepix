@@ -21,7 +21,7 @@ function ComboContents({ detail }) {
   try { saved = detail.comboProductsSnapshotJson ? JSON.parse(detail.comboProductsSnapshotJson) : null; } catch { /* Old or invalid snapshots cannot be reconstructed. */ }
   if (Array.isArray(saved) && saved.length) return <div className="mt-2 text-xs text-slate-600"><p className="font-semibold">Contenido por combo:</p><ul className="list-disc pl-4">{saved.map((item, i) => <li key={i}>{item.Quantity ?? item.quantity} × {item.Name ?? item.name}</li>)}</ul></div>;
   if (saved?.description) return <p className="mt-2 text-xs text-slate-600"><strong>Contenido por combo:</strong> {saved.description}</p>;
-  if (detail.currentComboDescription) return <p className="mt-2 text-xs text-slate-600"><strong>Composición actual del combo (no guardada en este pedido):</strong> {detail.currentComboDescription}</p>;
+  if (detail.currentComboDescription) return <p className="mt-2 text-xs text-slate-600"><strong>Composición actual del combo (no guardada en este pedido):</strong><br />{detail.currentComboDescription}</p>;
   return null;
 }
 
