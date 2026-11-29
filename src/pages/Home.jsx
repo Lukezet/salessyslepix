@@ -7,12 +7,17 @@ import PublicationCatalog from "../components/publications/PublicationCatalog";
 import { useAuth } from "../store/auth";
 import { useTenantConfig } from "../store/tenantConfig";
 import { useTenantPath } from "../utils/tenantPath";
+import { displayMedia } from "../services/displayMedia";
+import { hasPermission } from "../services/permissions";
+import HomeCategoryEditor from "../components/HomeCategoryEditor";
 
 export default function Home() {
   const tenantPath = useTenantPath();
   const [cats, setCats] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(null);
+  const [editingCategories, setEditingCategories] = useState(false);
+  const session = useAuth((state) => state);
   const config = useTenantConfig((state) => state.config);
   const storeEnabled = useTenantConfig((state) => state.features.store);
   const realEstateEnabled = useTenantConfig(
@@ -137,6 +142,7 @@ export default function Home() {
       {publicationNotice && <p role="status" className="mb-4 text-sm">{publicationNotice}</p>}
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-semibold">Categorías</h1>
+        {isAuthenticated && hasPermission(session, "catalog.manage") && !editingCategories && !loading && !err && cats.length > 0 && <button type="button" className="btn-custom rounded-lg px-4 py-2" onClick={() => setEditingCategories(true)}>Editar inicio</button>}
         {err && (
           <button onClick={load} className="text-sm underline">
             Reintentar
@@ -149,7 +155,7 @@ export default function Home() {
       {!loading && !err && cats.length === 0 && <p className="rounded-xl border border-current/15 p-5">Todavía no hay categorías con productos disponibles.</p>}
 
       {/* Loading skeleton */}
-      {loading ? (
+      {editingCategories ? <HomeCategoryEditor categories={cats} onCancel={() => setEditingCategories(false)} onSaved={async () => { setEditingCategories(false); await load(); }} /> : loading ? (
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="rounded-xl overflow-hidden ">
@@ -173,13 +179,13 @@ export default function Home() {
                 <div
                   className="absolute inset-0 bg-center bg-cover"
                   style={{
-                    backgroundImage: c.image ? `url(${c.image})` : "none",
+                    backgroundImage: displayMedia(c.image) ? `url("${displayMedia(c.image)}")` : "none",
                   }}
                 />
                 <div className="absolute inset-0 bg-black/50 group-hover:bg-black/20 transition-colors" />
                 <div className="absolute bottom-0 left-0 right-0 p-3 text-white drop-shadow">
                   <div className="font-medium text-white">{c.name}</div>
-                  <div className="text-xs opacity-90">{c.slug}</div>
+                  {c.description && <div className="text-xs opacity-90">{c.description}</div>}
                 </div>
               </div>
             </Link>

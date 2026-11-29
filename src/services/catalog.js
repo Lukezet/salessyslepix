@@ -1,4 +1,5 @@
 import { mapAdminToApi } from "./productPayload";
+import { productThumbnail } from "./productImages";
 // src/services/catalog.js (o el archivo que estás usando)
 import { axiosClient } from "../lib/axiosClient";
 /* ========= MAPPERS ========= */
@@ -45,6 +46,9 @@ export async function createCategory(payload) {
   // { name, slug, image }
   const { data } = await axiosClient.post("/api/Categories", payload);
   return data;
+}
+export async function saveHomeCategories(categories) {
+  await axiosClient.put("/api/Categories/home", { categories });
 }
 
 /* ========= PRODUCTOS (TIENDA) ========= */
@@ -96,7 +100,7 @@ export async function searchProducts({ q }) {
 
 export async function searchProducts2(q) {
   const { data } = await axiosClient.get('/api/Products/search', { params: { q } });
-  return Array.isArray(data) ? data : [];
+  return Array.isArray(data) ? data.map(product => ({ ...product, thumbnailUrl: productThumbnail(product) })) : [];
 }
 /* ========= PRODUCTOS (ADMIN) ========= */
 // Estos no transforman a string[] y envían el DTO correcto

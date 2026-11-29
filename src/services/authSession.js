@@ -5,7 +5,7 @@ const AUTH_STORAGE_KEY = "lepix.auth.session";
 const REFRESH_MARKER_KEY = "lepix.auth.refresh-enabled";
 let authRevision = 0;
 let activePortal = null;
-const anonymous = { token: null, userName: null, email: null, empresaId: null, empresaSlug: null, roles: [], mustChangePassword: false, isAuthenticated: false };
+const anonymous = { token: null, userId: null, userName: null, email: null, empresaId: null, empresaSlug: null, roles: [], permissions: [], isPrimaryAdmin: false, mustChangePassword: false, isAuthenticated: false };
 
 function restoreSession() {
   try {
@@ -23,17 +23,23 @@ function saveSession(session) {
 function sessionFromResponse(res) {
   return {
     token: res.token,
+    userId: res.userId,
     userName: res.userName,
     email: res.email,
     empresaId: res.empresaId,
     empresaSlug: res.empresaSlug ?? null,
     roles: res.roles || [],
+    permissions: res.permissions,
+    isPrimaryAdmin: Boolean(res.isPrimaryAdmin),
     mustChangePassword: Boolean(res.mustChangePassword),
   };
 }
 
 return {
   token: null,
+  userId: null,
+  permissions: [],
+  isPrimaryAdmin: false,
   userName: null,
   email: null,
   empresaId: null,
@@ -53,7 +59,10 @@ return {
       set({ ...(allowed ? { ...session, isAuthenticated: true } : anonymous), initialized: true, sessionContext: portalSlug });
     };
     const session = restoreSession();
-    if (session) { apply(session); return; }
+    const refreshEnabled = localStorage.getItem(REFRESH_MARKER_KEY) === "1";
+    // Refresh pre-update sessions so the principal administrator receives the new permission contract.
+    const needsUpgrade = session && (!Array.isArray(session.permissions) || !session.userId);
+    if (session && !(needsUpgrade && refreshEnabled)) { apply(session); return; }
     setAuthToken(null);
     set({ ...anonymous, initialized: false, sessionContext: portalSlug });
     if (localStorage.getItem(REFRESH_MARKER_KEY) !== "1") { apply(null); return; }
@@ -112,6 +121,9 @@ return {
     localStorage.removeItem(REFRESH_MARKER_KEY);
     set({
       token: null,
+      userId: null,
+      permissions: [],
+      isPrimaryAdmin: false,
       userName: null,
       email: null,
       empresaId: null,

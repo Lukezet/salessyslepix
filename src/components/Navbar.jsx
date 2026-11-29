@@ -21,6 +21,7 @@ import DolarRefreshModal from "./DolarRefreshModal";
 import AgentScheduleDialog from "./realestate/AgentScheduleDialog";
 import { isVisitorPreview as getVisitorPreviewMode } from "../utils/visitorPreview";
 import { MODULES, independentBlockEnabled } from "../services/componentModules";
+import { hasPermission, COMPANY_ROLES } from "../services/permissions";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -38,6 +39,11 @@ export default function Navbar() {
   const isPlatformAdmin = location.pathname.startsWith("/admin");
   const isCheckout = location.pathname.endsWith("/checkout");
   const isVisitorPreview = getVisitorPreviewMode(location.search);
+  useEffect(() => {
+    if (clientSlug && !isAuth && !isVisitorPreview && new URLSearchParams(location.search).get("login") === "1") {
+      setLoginOpen(true);
+    }
+  }, [clientSlug, isAuth, isVisitorPreview, location.search]);
   const isPublicClientPortal = Boolean(clientSlug);
   const homeHref = isPlatformAdmin
     ? "/admin?section=clients"
@@ -123,9 +129,16 @@ export default function Navbar() {
   const canManage =
     isAuth &&
     !isPlatformAdmin &&
-    roles?.some((r) => ["Admin", "Employee", "PlatformAdmin"].includes(r));
+    roles?.some((r) => [...COMPANY_ROLES, "PlatformAdmin"].includes(r));
+  const session = useAuth(s => s);
+  const canOrders = hasPermission(session, "orders.read");
+  const canProducts = hasPermission(session, "catalog.manage");
+  const canInventory = hasPermission(session, "inventory.read");
+  const canUsers = hasPermission(session, "users.manage");
+  const companyPanelHref = clientSlug ? `/${clientSlug}/admin?section=panel` : "/admin?section=panel";
   const configuredTenant = useTenantConfig((s) => s.config);
   const tenantIsLoaded = useTenantConfig((s) => s.isLoaded);
+  const storeInternal = useTenantConfig((s) => s.features.storeInternal);
   const featureStoreEnabled = useTenantConfig((s) => s.features.store);
   const realEstateEnabled = useTenantConfig((s) => s.features.realEstate);
   const appointmentsEnabled = useTenantConfig((s) => s.features.appointments);
@@ -134,8 +147,8 @@ export default function Navbar() {
     !isPublicClientPortal ||
     (tenantIsLoaded &&
       configuredTenant?.slug?.toLowerCase() === clientSlug?.toLowerCase() &&
-      featureStoreEnabled);
-  const showStoreNavigation = !isPlatformAdmin && storeEnabled && Boolean(componentSettings?.storeCart ?? true);
+      featureStoreEnabled && (!storeInternal || isAuth));
+  const showStoreNavigation = !isPlatformAdmin && storeEnabled && (!storeInternal || hasPermission(session, "orders.create")) && Boolean(componentSettings?.storeCart ?? true);
   const tenantFeatures = useTenantConfig((s) => s.features);
   const words = moduleDictionary({ ...tenantFeatures, store: storeEnabled });
   const showDollarQuote = tenantIsLoaded &&
@@ -296,13 +309,13 @@ export default function Navbar() {
                       <strong className="tabular-nums">{usdRate != null ? usdRate.toLocaleString("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : "—"}</strong>
                       <small>ARS</small>
                     </div>
-                    <button
+                    {roles?.some(role => ["Admin", "PlatformAdmin"].includes(role)) && <button
                       type="button"
                       onClick={handleOpenModal}
                       className="tenant-usd-update"
                     >
                       <span aria-hidden="true">↻</span> Actualizar cotización
-                    </button>
+                    </button>}
                   </div>
                 )}
               </div>
@@ -432,15 +445,18 @@ export default function Navbar() {
               Módulos
             </NavLink>
           )}
+          {canManage && <NavLink to={companyPanelHref} className="transition active:scale-95">Gestión</NavLink>}
+          {canUsers && !isPlatformAdmin && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=users` : companyPanelHref} className="transition active:scale-95">Usuarios</NavLink>}
           {canManage && storeEnabled && (
             <>
-              <NavLink data-tour="portal-orders" to={ordersHref} className="transition active:scale-95">
+              {canOrders && <NavLink data-tour="portal-orders" to={ordersHref} className="transition active:scale-95">
                 Ventas
-              </NavLink>
+              </NavLink>}
 
-              <NavLink data-tour="portal-products" to={productsHref} className="transition active:scale-95">
+              {canProducts && <NavLink data-tour="portal-products" to={productsHref} className="transition active:scale-95">
                 Productos
-              </NavLink>
+              </NavLink>}
+              {canInventory && !canProducts && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"}>Inventario</NavLink>}
             </>
           )}
 
@@ -608,22 +624,25 @@ export default function Navbar() {
               Módulos
             </NavLink>
           )}
+          {canManage && <NavLink to={companyPanelHref} className="p-2" onClick={() => setOpen(false)}>Gestión</NavLink>}
+          {canUsers && !isPlatformAdmin && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=users` : companyPanelHref} className="p-2" onClick={() => setOpen(false)}>Usuarios</NavLink>}
           {canManage && storeEnabled && (
             <>
-              <NavLink
+              {canProducts && <NavLink
                 data-tour="portal-products" to={productsHref}
                 className="hover:bg-white rounded-l-full p-2"
                 onClick={() => setOpen(false)}
               >
                 Productos
-              </NavLink>
-              <NavLink
+              </NavLink>}
+              {canOrders && <NavLink
                 data-tour="portal-orders" to={ordersHref}
                 className="hover:bg-white rounded-l-full p-2 mb-2"
                 onClick={() => setOpen(false)}
               >
                 Ventas
-              </NavLink>
+              </NavLink>}
+              {canInventory && !canProducts && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"} className="p-2" onClick={() => setOpen(false)}>Inventario</NavLink>}
             </>
           )}
 

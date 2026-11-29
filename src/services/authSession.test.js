@@ -65,3 +65,16 @@ test("login rejects a response for a different portal", async () => {
   await assert.rejects(app.state.login("test", "test", "lepix"), /no pertenece/);
   assert.equal(app.token, null);
 });
+
+test("a pre-update admin session refreshes its explicit ownership and permissions", async () => {
+  const upgraded = { ...martina, userId: 42, roles: ["Admin"], isPrimaryAdmin: true, permissions: ["users.manage"] };
+  const app = setup({ ...martina, roles: ["Admin"] }, { refreshAuthSession: async () => upgraded });
+  app.localStorage.setItem("lepix.auth.refresh-enabled", "1");
+  await app.state.initFromStorage("crear");
+  assert.equal(app.state.userId, 42);
+  assert.equal(app.state.isPrimaryAdmin, true);
+  assert.deepEqual(app.state.permissions, ["users.manage"]);
+  app.state.logout();
+  assert.deepEqual(app.state.permissions, []);
+  assert.equal(app.state.isPrimaryAdmin, false);
+});

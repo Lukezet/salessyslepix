@@ -5,13 +5,32 @@ import React, { useEffect, useMemo, useState } from "react";
 import { getOrders, getOrdersSummary, deleteOrder, updateOrderState, updateOrder, searchProducts2} from "../../services/catalog";
 import { formatDateTime } from "../../utils/formatDateTime";
 import StateDropdown from "../../components/StateDropdown";
+import { useAuth } from "../../store/auth";
+import { hasPermission } from "../../services/permissions";
 import OrderWhatsAppActions from "../../components/OrderWhatsAppActions";
 import { orderStateLabel } from "../../utils/orderState";
+import { displayMedia } from "../../services/displayMedia";
+import { useTenantConfig } from "../../store/tenantConfig";
+import { independentBlockEnabled } from "../../services/componentModules";
 // ======================
 // Utils
 // ======================
 const formatCurrency = (n) =>
   new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(n || 0);
+
+function ComboDescription({ label, description }) {
+  const products = description.split(/\s+\+\s+(?=\d+(?:[.,]\d+)?\s*×\s*)/);
+  return <div className="mt-2 text-xs text-slate-600"><strong>{label}</strong><ul className="mt-1 list-disc pl-4">{products.map((product, index) => <li key={index}>{product}</li>)}</ul></div>;
+}
+
+function ComboContents({ detail }) {
+  let saved = null;
+  try { saved = detail.comboProductsSnapshotJson ? JSON.parse(detail.comboProductsSnapshotJson) : null; } catch { /* Old or invalid snapshots cannot be reconstructed. */ }
+  if (Array.isArray(saved) && saved.length) return <div className="mt-2 text-xs text-slate-600"><p className="font-semibold">Contenido por combo:</p><ul className="list-disc pl-4">{saved.map((item, i) => <li key={i}>{item.Quantity ?? item.quantity} × {item.Name ?? item.name}</li>)}</ul></div>;
+  if (saved?.description) return <ComboDescription label="Contenido por combo:" description={saved.description} />;
+  if (detail.currentComboDescription) return <ComboDescription label="Composición actual del combo (no guardada en este pedido):" description={detail.currentComboDescription} />;
+  return null;
+}
 
 
 const stateColors = {
@@ -32,6 +51,15 @@ const stateBg = {
 // Componente principal (100% JS, sin dependencias extras)
 // ======================
 export default function OrdersDashboard({ initialPageSize = 10, initialSearch = "", initialStateFilter = "" }) {
+  const session = useAuth(s => s);
+  const tenantFeatures = useTenantConfig(s => s.features);
+  const tenantLoaded = useTenantConfig(s => s.isLoaded);
+  const usdEnabled = tenantLoaded && independentBlockEnabled(tenantFeatures, "dollarQuote", "store");
+  const canRead = hasPermission(session, "orders.read");
+  const canEdit = hasPermission(session, "orders.edit");
+  const canCancel = hasPermission(session, "orders.cancel");
+  const canProgress = hasPermission(session, "orders.progress");
+  const canReport = hasPermission(session, "reports.read");
     // Buscador de productos/variantes
   const [prodQuery, setProdQuery] = useState("");
   const [prodResults, setProdResults] = useState([]);
@@ -65,6 +93,7 @@ export default function OrdersDashboard({ initialPageSize = 10, initialSearch = 
 
   // Carga de listado (paginado + filtros)
   useEffect(() => {
+    if (!canRead) return;
     let cancel = false;
     (async () => {
       setLoading(true);
@@ -81,10 +110,11 @@ export default function OrdersDashboard({ initialPageSize = 10, initialSearch = 
     return () => {
       cancel = true;
     };
-  }, [page, pageSize, searchTerm, stateFilter]);
+  }, [page, pageSize, searchTerm, stateFilter, canRead]);
 
   // Carga de resumen
   const loadSummary = async () => {
+    if (!canReport) return;
     try {
       const fromISO = new Date(summaryFrom).toISOString();
       const toISO = new Date(new Date(summaryTo).setHours(23, 59, 59, 999)).toISOString();
@@ -111,8 +141,8 @@ const buildUpdateDto = (m) => ({
   paymentAmount: m.paymentAmount !== "" && m.paymentAmount != null ? Number(m.paymentAmount) : null,
   discountAmount: m.discountAmount !== "" && m.discountAmount != null ? Number(m.discountAmount) : null,
   discountPercent: m.discountPercent !== "" && m.discountPercent != null ? Number(m.discountPercent) : null,
-  refreshExchangeRate: !!m.refreshExchangeRate,
-  exchangeRateOverride: m.exchangeRateOverride !== "" && m.exchangeRateOverride != null ? Number(m.exchangeRateOverride) : null,
+  refreshExchangeRate: usdEnabled && !!m.refreshExchangeRate,
+  exchangeRateOverride: usdEnabled && m.exchangeRateOverride !== "" && m.exchangeRateOverride != null ? Number(m.exchangeRateOverride) : null,
   details: (m.details || []).map(d => ({
     id: d.id || 0,
     productVariantId: Number(d.productVariantId),
@@ -286,6 +316,7 @@ const closeProductPanel = () => { setProdOpen(false); };
     }
   };
 
+  if (!canRead) return <section className="admin-premium"><div className="admin-shell">Tu cuenta no tiene permiso para consultar pedidos.</div></section>;
   return (
     <div className="p-4 sm:p-6 space-y-6">
       {/* Header */}
@@ -351,7 +382,7 @@ const closeProductPanel = () => { setProdOpen(false); };
       </div>
 
       {/* Resumen por estado (lista simple, sin librerías) */}
-      <div className="rounded-2xl  shadow-lg p-4 space-y-3 ring-2 ring-amber-300 border-4 border-white  bg-neutral-100">
+      {canReport && <div className="rounded-2xl  shadow-lg p-4 space-y-3 ring-2 ring-amber-300 border-4 border-white  bg-neutral-100">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <h2 className="font-semibold">Resumen por estado (rango)</h2>
           <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
@@ -377,6 +408,7 @@ const closeProductPanel = () => { setProdOpen(false); };
         </ul>
       </div>
 
+      }
       {/* Tabla */}
       <div className="rounded-2xl  overflow-hidden">
         <div className="overflow-x-auto">
@@ -430,14 +462,14 @@ const closeProductPanel = () => { setProdOpen(false); };
                         Ver
                       </button>
                       <div className="relative group inline-block">
-                        <StateDropdown o={o} onChangeState={onChangeState} />
+                        {canProgress && <StateDropdown o={o} onChangeState={onChangeState} canCancel={canCancel} />}
                       </div>
-                      <button
+                      {canCancel && <button
                         onClick={() => setConfirmDelete(o)}
                         className="px-2.5 py-1.5 rounded-xl border text-xs hover:bg-rose-50 btn-custom hover:text-rose-600"
                       >
                         Eliminar
-                      </button>
+                      </button>}
                     </div>
                   </Td>
                 </tr>
@@ -482,7 +514,7 @@ const closeProductPanel = () => { setProdOpen(false); };
           </div>
         </div>
         <div className="flex gap-2">
-            {!editMode ? (
+            {canEdit && (!editMode ? (
               <button className="px-2.5 py-1.5 rounded-xl border text-xs btn-custom hover:bg-gray-50" onClick={onStartEdit}>
                 Editar
               </button>
@@ -495,7 +527,7 @@ const closeProductPanel = () => { setProdOpen(false); };
                   Cancelar
                 </button>
               </>
-            )}
+            ))}
           <button className="px-2.5 py-1.5 rounded-xl border text-xs btn-danger" onClick={() => { setSelected(null); setEditMode(false); setEditModel(null); }}>
             Cerrar
           </button>
@@ -521,10 +553,10 @@ const closeProductPanel = () => { setProdOpen(false); };
             <p className="text-gray-500">Observaciones del cliente</p>
             <p className="font-medium">{selected.customerObservations || "—"}</p>
           </div>
-           <div className="rounded-xl panel-custom-lite p-2 px-4  col-span-1 self-end">
+           {usdEnabled && <div className="rounded-xl panel-custom-lite p-2 px-4  col-span-1 self-end">
             <p className="text-gray-200">Cotizacion USD</p>
             <p className="font-semibold text-green-400 ">{formatCurrency(selected.exchangeRateAtCreation)}</p>
-          </div>
+          </div>}
           <div className="rounded-xl panel-customLight-lite  border p-2 px-4  col-span-2">
             <p className="text-gray-500">Total</p>
             <p className="font-semibold">{formatCurrency(selected.total)}</p>
@@ -570,7 +602,7 @@ const closeProductPanel = () => { setProdOpen(false); };
             <span className="text-gray-500">Descuento (ARS)</span>
             <MoneyInput step="0.01" className="" value={editModel.discountAmount} onValueChange={value => setEditModel(m => ({...m, discountAmount: value, discountPercent: ""}))} />
           </label>
-          <div className="rounded-xl panel-custom p-2 px-4 col-span-2">
+          {usdEnabled && <div className="rounded-xl panel-custom p-2 px-4 col-span-2">
             <div className="flex items-center gap-2">
               <input className="text-green-400 bg-green-400  accent-green-400" id="fxrefresh" type="checkbox" checked={!!editModel.refreshExchangeRate} onChange={e => setEditModel(m => ({...m, refreshExchangeRate: e.target.checked}))} />
               <label htmlFor="fxrefresh" className="text-xs text-green-400">Refrescar cotización</label>
@@ -579,7 +611,7 @@ const closeProductPanel = () => { setProdOpen(false); };
               <span className="text-gray-500 text-xs">cotizacion personalizada</span>
               <MoneyInput step="0.01" className="ml-2 border-2 border-amber-500 w-24 rounded-lg bg-amber-50" value={editModel.exchangeRateOverride} onValueChange={value => setEditModel(m => ({...m, exchangeRateOverride: value}))} />
             </label>
-          </div>
+          </div>}
          
         </div>
       )}
@@ -604,7 +636,7 @@ const closeProductPanel = () => { setProdOpen(false); };
                 <tbody>
                   {(selected.details || []).map((d, idx) => (
                     <tr key={idx} className="border-t">
-                      <Td className="max-w-[260px]"><div className="truncate">{d.productName}</div><div className="text-xs text-gray-500">SKU: {d.productSku || "no guardado"} · Unidad: {d.measurementUnit || "no guardada"}</div>{d.historicalDataIncomplete && <span className="text-xs font-semibold text-amber-700">Historial incompleto</span>}</Td>
+                      <Td className="max-w-[260px]"><div className="truncate">{d.productName}</div><ComboContents detail={d} />{d.historicalDataIncomplete && <span className="text-xs font-semibold text-amber-700">Historial incompleto</span>}</Td>
                       <Td className="max-w-[260px] truncate">{d.brandName}</Td>
                       <Td className="text-right">{d.quantity}</Td>
                       <Td className="text-right">{formatCurrency(d.unitPrice)}</Td>
@@ -725,7 +757,7 @@ const closeProductPanel = () => { setProdOpen(false); };
 
                 <div className="max-h-[380px] overflow-auto p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {(prodResults ?? []).map((p) => {
-                    const firstImg = p?.variants?.[0]?.images?.[0]?.url;
+                    const firstImg = displayMedia(p.thumbnailUrl);
                     return (
                       <div key={p.id} className="rounded-xl border-2 border-amber-400 bg-white overflow-hidden hover:shadow transition">
                         <div className="flex gap-3 p-3">

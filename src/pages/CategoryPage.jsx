@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { getProductsByCategoryId } from "../services/catalog";
+import { getCategoryById, getProductsByCategoryId } from "../services/catalog";
 import { formatPrice } from "../utils/format";
 import AddButton from "../components/AddButton";
 import { useTenantPath } from "../utils/tenantPath";
+import { displayMedia } from "../services/displayMedia";
 
 export default function CategoryPage() {
   const navigate = useNavigate();
@@ -27,15 +28,12 @@ export default function CategoryPage() {
         setErr(null);
         setNotFound(false);
         console.log("🚀 useEffect triggered for cid:", cid);
-        // Solo cargar productos - eliminar getCategoryById
-        const products = await getProductsByCategoryId(cid);
+        const [products, category] = await Promise.all([getProductsByCategoryId(cid), getCategoryById(cid)]);
 
         if (!alive) return;
         setItems(products);
 
-        // El nombre de categoría puede venir del backend junto con productos
-        // O lo puedes obtener de otra forma
-        setCat({ name: "Categoría" }); // Placeholder mientras optimizas backend
+        setCat(category);
       } catch (e) {
         if (!alive) return;
         if (e?.response?.status === 404) {
@@ -65,7 +63,7 @@ export default function CategoryPage() {
     const anyVarImg = p.variants?.[0]?.images?.slice().sort(bySort)?.[0]?.url;
     const prodImg = p.images?.slice().sort(bySort)?.[0]?.url;
 
-    return vImg || anyVarImg || prodImg || "/placeholder.png";
+    return displayMedia(vImg || anyVarImg || prodImg) || "/placeholder.png";
   };
   return (
     <section>

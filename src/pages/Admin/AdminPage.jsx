@@ -13,6 +13,10 @@ import CoordinatorSchedulePage from "./CoordinatorSchedulePage";
 import InventoryPage from "./InventoryPage";
 import ModulesPage from "./ModulesPage";
 import { useAuth } from "../../store/auth";
+import UsersPage from "./UsersPage";
+import IngredientsPage from "./IngredientsPage";
+import { hasPermission } from "../../services/permissions";
+import { displayMedia } from "../../services/displayMedia";
 
 function formatPrice(n) {
   const x = Number(n) || 0;
@@ -21,6 +25,7 @@ function formatPrice(n) {
 
 function ProductAdminPage() {
   const storeEnabled = useTenantConfig((state) => state.features.store);
+  const session = useAuth((state) => state);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(null);
   const [items, setItems] = useState([]);
@@ -139,8 +144,9 @@ const filtered = useMemo(() => {
     <section className="admin-premium tenant-product"><div className="admin-shell space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="flex-1"><h1 className="admin-title">Gestión de productos.</h1><p className="admin-subtitle mt-3">Inventario, variantes y precios con una vista clara para operar rápido.</p></div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Link to="?section=inventory" className="admin-secondary px-3 py-3">Stock y promos</Link>
+          {hasPermission(session, "inventory.read") && <Link to="?section=ingredients" className="admin-secondary px-3 py-3">Insumos</Link>}
           <button className="admin-secondary px-3 py-3" onClick={() => setShowIncrease(true)}>Aumentos</button>
           <input
             className="inputRan rounded px-3 py-2 w-64 h-12"
@@ -191,7 +197,7 @@ const filtered = useMemo(() => {
                     <td className="py-2 pr-2">
                       <div
                         className="w-16 h-12 bg-neutral-200 bg-center bg-cover rounded"
-                        style={{ backgroundImage: `url(${def?.images?.[0] ?? p.images?.[0] ?? ""})` }}
+                        style={{ backgroundImage: `url("${displayMedia(def?.images?.[0] ?? p.images?.[0]) ?? ""}")` }}
                         title={p.name}
                       />
                     </td>
@@ -252,7 +258,7 @@ const filtered = useMemo(() => {
                       <td className="py-2 pr-2">
                         <div
                           className="w-12 h-10 bg-neutral-200 bg-center bg-cover rounded"
-                          style={{ backgroundImage: `url(${v.images?.[0] ?? ""})` }}
+                          style={{ backgroundImage: `url("${displayMedia(v.images?.[0]) ?? ""}")` }}
                           title={v.sku}
                         />
                       </td>
@@ -394,23 +400,29 @@ const filtered = useMemo(() => {
 
 function PanelOverview() {
   const storeEnabled = useTenantConfig(s => s.isLoaded && s.features.store);
+  const session = useAuth(s => s);
+  const canCatalog = hasPermission(session, "catalog.manage");
+  const canInventory = hasPermission(session, "inventory.read");
+  const canUsers = hasPermission(session, "users.manage");
+  const realEstate = useTenantConfig(s => s.isLoaded && s.features.realEstate);
   return <section className="admin-premium min-h-full"><div className="admin-shell space-y-6">
     <div>
       <h1 className="admin-title">Panel de administración.</h1>
       <p className="admin-subtitle mt-3">Elegí qué parte de tu operación querés gestionar.</p>
     </div>
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {storeEnabled && <Link to="?section=inventory" className="admin-glass rounded-2xl p-6"><h2 className="text-lg font-bold text-white">Stock y promociones</h2><p className="mt-2 text-sm text-slate-300">Existencias, combos y precios promocionales.</p><span className="mt-5 inline-block text-sm font-semibold text-sky-200">Gestionar stock y combos →</span></Link>}
-      <Link to="?section=products" className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
+      {canUsers && <Link to="?section=users" className="admin-glass rounded-2xl p-6"><h2 className="text-lg font-bold text-white">Usuarios</h2><p className="mt-2 text-sm text-slate-300">Cuentas, roles y acceso de las personas de tu empresa.</p><span className="mt-5 inline-block text-sm font-semibold text-sky-200">Administrar usuarios →</span></Link>}
+      {storeEnabled && canInventory && <Link to="?section=inventory" className="admin-glass rounded-2xl p-6"><h2 className="text-lg font-bold text-white">Stock y promociones</h2><p className="mt-2 text-sm text-slate-300">Existencias, combos y precios promocionales.</p><span className="mt-5 inline-block text-sm font-semibold text-sky-200">Gestionar stock y combos →</span></Link>}
+      {storeEnabled && canCatalog && <Link to="?section=products" className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
         <h2 className="text-lg font-bold text-white">Productos</h2>
         <p className="mt-2 text-sm text-slate-300">Catálogo, variantes, stock y aumentos de precios.</p>
         <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Gestionar productos →</span>
-      </Link>
-      <Link to="?section=coordination" className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
+      </Link>}
+      {realEstate && session.roles.some(role => ["Admin", "PlatformAdmin", "RealEstateCoordinator"].includes(role)) && <Link to="?section=coordination" className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
         <h2 className="text-lg font-bold text-white">Coordinación</h2>
         <p className="mt-2 text-sm text-slate-300">Disponibilidad de asesores, visitas y agenda semanal.</p>
         <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Abrir coordinación →</span>
-      </Link>
+      </Link>}
       <div className="admin-glass rounded-2xl p-6">
         <h2 className="text-lg font-bold text-white">Operación</h2>
         <p className="mt-2 text-sm text-slate-300">Usá la navegación superior para acceder a Ventas, Inicio y los módulos habilitados.</p>
@@ -423,14 +435,15 @@ export default function AdminPage() {
   const [searchParams] = useSearchParams();
   const section = searchParams.get("section");
   const isPlatformAdmin = useAuth((state) => state.roles.includes("PlatformAdmin"));
-  // `main.jsx` is deliberately not modified: the existing protected admin
-  // route hosts these platform screens until the router is extracted.
-  if (section === "clients") return <ClientsPage />;
-  if (section === "clients-new") return <ClientCreatePage />;
-  if (section === "coordination") return <CoordinatorSchedulePage />;
+  const session = useAuth(s => s);
+  if (section === "clients" && isPlatformAdmin) return <ClientsPage />;
+  if (section === "clients-new" && isPlatformAdmin) return <ClientCreatePage />;
+  if (section === "users") return <UsersPage />;
+  if (section === "coordination" && session.roles.some(role => ["Admin", "PlatformAdmin", "RealEstateCoordinator"].includes(role))) return <CoordinatorSchedulePage />;
   if (section === "modules" && isPlatformAdmin) return <ModulesPage />;
-  if (section === "inventory") return <InventoryPage />;
-  if (section === "products") return <ProductAdminPage />;
+  if (section === "inventory" && hasPermission(session, "inventory.read")) return <InventoryPage />;
+  if (section === "ingredients" && hasPermission(session, "inventory.read")) return <IngredientsPage />;
+  if (section === "products" && hasPermission(session, "catalog.manage")) return <ProductAdminPage />;
   if (section === "panel") return isPlatformAdmin ? <ClientsPage /> : <PanelOverview />;
   if (isPlatformAdmin) return <ClientsPage />;
   return <PanelOverview />;

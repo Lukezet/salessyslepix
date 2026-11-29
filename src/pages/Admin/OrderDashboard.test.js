@@ -33,9 +33,9 @@ test("sales, products and price panels open below the navbar, resize and close w
         builder.onResolve({ filter: /store\/tenantConfig$/ }, () => ({ path: "tenant", namespace: "fixture" }));
         builder.onResolve({ filter: /store\/auth$/ }, () => ({ path: "auth", namespace: "fixture" }));
         builder.onResolve({ filter: /components\/Admin\/(ProductForm|ProductBulkImport|PriceIncreasePanel)$/ }, () => ({ path: "child", namespace: "fixture" }));
-        builder.onResolve({ filter: /^\.\/(ClientsPage|ClientCreatePage|CoordinatorSchedulePage|InventoryPage|ModulesPage)$/ }, () => ({ path: "child", namespace: "fixture" }));
+        builder.onResolve({ filter: /^\.\/(ClientsPage|ClientCreatePage|CoordinatorSchedulePage|InventoryPage|ModulesPage|UsersPage|IngredientsPage)$/ }, () => ({ path: "child", namespace: "fixture" }));
         builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: args.path === "tenant"
-          ? 'export const useTenantConfig = selector => selector({ config: { name: "PuroHumo" }, isLoaded: true, features: { store: true } });'
+          ? 'export const useTenantConfig = selector => selector({ config: { name: "PuroHumo" }, isLoaded: true, features: globalThis.__salesFeatures });'
           : args.path === "auth" ? 'export const useAuth = selector => selector({ roles: ["Admin"] });'
           : args.path === "child" ? 'export default function FixtureForm() { return null; }'
           : `export const getOrders = async () => ({ items: [{ id: 2, state: "Approved", customerName: "Juan Díaz", customerPhone: "5492641234567", createdAt: "2026-11-13T12:00:00Z", total: 5000, details: [{ id: 1, productVariantId: 1, productName: "Hamburguesa", quantity: 1, unitPrice: 5000, totalPrice: 5000 }] }], page: 1, totalPages: 1, totalCount: 1 });
@@ -43,14 +43,14 @@ test("sales, products and price panels open below the navbar, resize and close w
             export const deleteOrder = async () => {};
             export const updateOrderState = async () => {};
             export const updateOrder = async () => true;
-            export const searchProducts2 = async () => [];
+            export const searchProducts2 = async () => [{ id: 20, name: "Doble Bacon", images: [{ url: "/bacon.jpg" }], thumbnailUrl: "/bacon.jpg", variants: [{ id: 21, images: [], price: 11500 }] }];
             export const getProductsPaginated = async () => ({ items: [{ id: 1, name: "Hamburguesa", price: 5000, variants: [] }], totalPages: 1, totalCount: 1 });
             export const deleteProduct = async () => {};
             export const setProductVariantDisabled = async () => {};`, loader: "js" }));
       } }],
     });
     for (const output of result.outputFiles) await writeFile(output.path, output.contents);
-    for (const [key, value] of Object.entries({ window: browser.window, document: browser.window.document, navigator: browser.window.navigator, IS_REACT_ACT_ENVIRONMENT: true })) {
+    for (const [key, value] of Object.entries({ window: browser.window, document: browser.window.document, navigator: browser.window.navigator, IS_REACT_ACT_ENVIRONMENT: true, __salesFeatures: { store: true, components: { dollarQuote: false } } })) {
       previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
       Object.defineProperty(globalThis, key, { value, writable: true, configurable: true });
     }
@@ -77,8 +77,20 @@ test("sales, products and price panels open below the navbar, resize and close w
     await act(async () => { window.dispatchEvent(new window.Event("scroll")); });
     assert.equal(detail.style.top, "56px");
     assert.ok(detail.textContent.includes("Juan Díaz"));
+    assert.ok(!detail.textContent.includes("Cotizacion USD"));
     await click("Editar", detail);
+    assert.ok(!detail.textContent.includes("Refrescar cotización"));
+    assert.ok(!detail.textContent.includes("cotizacion personalizada"));
     assert.ok([...detail.querySelectorAll("input")].some(input => input.value === "Juan Díaz"));
+    await click("Buscar", detail);
+    assert.equal(detail.querySelector('img[alt="Doble Bacon"]')?.getAttribute("src"), "http://localhost/bacon.jpg");
+    await click("Cancelar", detail);
+    globalThis.__salesFeatures = { store: true, components: { dollarQuote: true } };
+    await act(async () => { root.render(React.createElement(Dashboard)); });
+    assert.ok(detail.textContent.includes("Cotizacion USD"));
+    await click("Editar", detail);
+    assert.ok(detail.textContent.includes("Refrescar cotización"));
+    assert.ok(detail.textContent.includes("cotizacion personalizada"));
     await click("Cancelar", detail);
     await click("Eliminar orden", detail);
     const confirmation = document.querySelector('[aria-label="Confirmar eliminación del pedido"]');

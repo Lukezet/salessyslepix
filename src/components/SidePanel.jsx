@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-export default function SidePanel({ label, onClose, children }) {
+export default function SidePanel({ label, onClose, children, appearance = "tenant" }) {
   const [top, setTop] = useState(0);
 
   useLayoutEffect(() => {
@@ -31,7 +31,7 @@ export default function SidePanel({ label, onClose, children }) {
   }, [onClose]);
 
   return createPortal(
-    <div className="app-side-panel admin-premium tenant-product fixed inset-x-0 bottom-0 z-[900]" style={{ top }} role="dialog" aria-modal="true" aria-label={label}>
+    <div className={`app-side-panel admin-premium ${appearance === "tenant" ? "tenant-product" : ""} fixed inset-x-0 bottom-0 z-[900]`} style={{ top }} role="dialog" aria-modal="true" aria-label={label}>
       <div className="absolute inset-0 bg-black/30" onClick={onClose} aria-hidden="true" />
       {children}
     </div>, document.body,

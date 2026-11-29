@@ -31,6 +31,7 @@ export default function ForcePasswordChangeModal() {
     <form onSubmit={submit} className="w-full max-w-md rounded-2xl border border-slate-600 bg-white p-6 text-slate-900 shadow-2xl">
       <h2 className="text-xl font-bold">Actualizá tu contraseña</h2>
       <p className="mt-2 text-sm text-slate-600">Tu cuenta fue creada con una contraseña inicial. Para continuar, elegí una contraseña personal.</p>
+      <p className="mt-2 text-sm text-slate-600">Al guardar, renovaremos tu sesión con la nueva contraseña.</p>
       <div className="mt-5 space-y-3">
         <label className="grid gap-1 text-sm font-medium">Contraseña inicial<input required type="password" autoFocus value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" /></label>
         <label className="grid gap-1 text-sm font-medium">Nueva contraseña<input required minLength="12" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" /></label>

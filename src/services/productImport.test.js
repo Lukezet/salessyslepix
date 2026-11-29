@@ -78,10 +78,9 @@ test("photos resolve by filename and missing images block validation", async () 
 test("ZIP photos retain PNG and WebP MIME types", async () => {
   const zip = new JSZip();
   zip.file("folder/a.png", "png"); zip.file("folder/b.webp", "webp"); zip.file("ignored.txt", "text");
-  // JSZip accepts bytes; emulate the browser File shape without FileReader in Node.
+  // Exercise the browser File contract used by ZIP size and expansion validation.
   const archive = await zip.generateAsync({ type: "uint8array" });
-  archive.name = "fotos.zip";
-  const images = await collectProductImages([archive]);
+  const images = await collectProductImages([new File([archive], "fotos.zip", { type: "application/zip" })]);
   assert.equal(images.size, 2);
   assert.equal(images.get("a.png").type, "image/png");
   assert.equal(images.get("b.webp").type, "image/webp");

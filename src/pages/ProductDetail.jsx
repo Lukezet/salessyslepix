@@ -170,6 +170,7 @@ const gallery = useMemo(() => {
         {/* Precio */}
         <div className="text-2xl mb-4">
           {loading ? "—" : formatPrice(displayPrice)}
+          {selectedVariant?.comboSeparatePrice != null && <p className="mt-1 text-sm text-neutral-600">Por separado: {formatPrice(selectedVariant.comboSeparatePrice)}{selectedVariant.comboSeparatePrice > displayPrice && <> · Ahorrás: {formatPrice(selectedVariant.comboSeparatePrice - displayPrice)}</>}</p>}
         </div>
 
         {/* Selectores de variantes */}

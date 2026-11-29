@@ -1,6 +1,7 @@
 export function mapAdminToApi(payload) {
   return {
     subproducts: payload.subproducts,
+    subproductUnits: payload.subproductUnits,
     videoUrls: payload.videoUrls,
     providerId: payload.providerId ?? null,
     categoryId: payload.categoryId,

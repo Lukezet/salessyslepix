@@ -8,4 +8,7 @@ export const useAuth = create((set) => createAuthState({
   sessionStorage: window.sessionStorage, localStorage: window.localStorage,
 }));
 
+window.addEventListener("apigrafa:session-expired", () => {
+  if (useAuth.getState().isAuthenticated) useAuth.getState().logout();
+});
 registerSessionRenewal(() => useAuth.getState().renewSession());

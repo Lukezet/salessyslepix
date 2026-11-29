@@ -2,6 +2,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../store/cart";
 import { formatPrice } from "../utils/format";
 import { useTenantPath } from "../utils/tenantPath";
+import { displayMedia } from "../services/displayMedia";
 import { isVisitorPreview as getVisitorPreviewMode } from "../utils/visitorPreview";
 
 export default function CartPage() {
@@ -70,7 +71,7 @@ export default function CartPage() {
                 <div className="w-24 h-20 shrink-0 rounded-md overflow-hidden bg-neutral-100">
                   {thumb ? (
                     <img
-                      src={thumb}
+                      src={displayMedia(thumb) ?? undefined}
                       alt={p.name}
                       className="w-full h-full object-cover"
                     />

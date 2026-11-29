@@ -7,7 +7,7 @@
 - Tienda y publicaciones coexisten por módulos: no retirar carrito/checkout como consecuencia del plan inmobiliario original.
 - El mapa sólo muestra coordenadas públicas; nunca revelar dirección privada en componentes, HTML o requests públicas.
 - La reserva confirma sólo después de respuesta satisfactoria de API; mostrar conflictos y horarios no disponibles de forma clara.
-- Para cambios funcionales ejecutar lint y build desde este repositorio; usar las pruebas Node indicadas en las instrucciones generales para lógica de servicios. No hay script `npm test`.
+- Para cambios funcionales ejecutar `npm test`, lint y build desde este repositorio. El script de pruebas Node habilita los módulos VM que requieren las pruebas existentes.
 
 ## Dirección visual — Administración premium
 
