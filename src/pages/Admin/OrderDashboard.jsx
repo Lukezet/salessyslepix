@@ -16,6 +16,15 @@ import { displayMedia } from "../../services/displayMedia";
 const formatCurrency = (n) =>
   new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(n || 0);
 
+function ComboContents({ detail }) {
+  let saved = null;
+  try { saved = detail.comboProductsSnapshotJson ? JSON.parse(detail.comboProductsSnapshotJson) : null; } catch { /* Old or invalid snapshots cannot be reconstructed. */ }
+  if (Array.isArray(saved) && saved.length) return <div className="mt-2 text-xs text-slate-600"><p className="font-semibold">Contenido por combo:</p><ul className="list-disc pl-4">{saved.map((item, i) => <li key={i}>{item.Quantity ?? item.quantity} × {item.Name ?? item.name}</li>)}</ul></div>;
+  if (saved?.description) return <p className="mt-2 text-xs text-slate-600"><strong>Contenido por combo:</strong> {saved.description}</p>;
+  if (detail.currentComboDescription) return <p className="mt-2 text-xs text-slate-600"><strong>Composición actual del combo (no guardada en este pedido):</strong> {detail.currentComboDescription}</p>;
+  return null;
+}
+
 
 const stateColors = {
   Pending: "bg-yellow-100 text-yellow-800 ring-yellow-200",
@@ -617,7 +626,7 @@ const closeProductPanel = () => { setProdOpen(false); };
                 <tbody>
                   {(selected.details || []).map((d, idx) => (
                     <tr key={idx} className="border-t">
-                      <Td className="max-w-[260px]"><div className="truncate">{d.productName}</div><div className="text-xs text-gray-500">SKU: {d.productSku || "no guardado"} · Unidad: {d.measurementUnit || "no guardada"}</div>{d.historicalDataIncomplete && <span className="text-xs font-semibold text-amber-700">Historial incompleto</span>}</Td>
+                      <Td className="max-w-[260px]"><div className="truncate">{d.productName}</div><div className="text-xs text-gray-500">SKU: {d.productSku || "no guardado"} · Unidad: {d.measurementUnit || "no guardada"}</div><ComboContents detail={d} />{d.historicalDataIncomplete && <span className="text-xs font-semibold text-amber-700">Historial incompleto</span>}</Td>
                       <Td className="max-w-[260px] truncate">{d.brandName}</Td>
                       <Td className="text-right">{d.quantity}</Td>
                       <Td className="text-right">{formatCurrency(d.unitPrice)}</Td>
