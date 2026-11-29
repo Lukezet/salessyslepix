@@ -626,7 +626,7 @@ const closeProductPanel = () => { setProdOpen(false); };
                 <tbody>
                   {(selected.details || []).map((d, idx) => (
                     <tr key={idx} className="border-t">
-                      <Td className="max-w-[260px]"><div className="truncate">{d.productName}</div><div className="text-xs text-gray-500">SKU: {d.productSku || "no guardado"} · Unidad: {d.measurementUnit || "no guardada"}</div><ComboContents detail={d} />{d.historicalDataIncomplete && <span className="text-xs font-semibold text-amber-700">Historial incompleto</span>}</Td>
+                      <Td className="max-w-[260px]"><div className="truncate">{d.productName}</div><ComboContents detail={d} /><details className="mt-2 text-xs text-gray-500"><summary className="cursor-pointer">Más detalles</summary><p className="mt-1 break-all">SKU: {d.productSku || "no guardado"}</p><p>Unidad: {d.measurementUnit || "no guardada"}</p></details>{d.historicalDataIncomplete && <span className="text-xs font-semibold text-amber-700">Historial incompleto</span>}</Td>
                       <Td className="max-w-[260px] truncate">{d.brandName}</Td>
                       <Td className="text-right">{d.quantity}</Td>
                       <Td className="text-right">{formatCurrency(d.unitPrice)}</Td>
