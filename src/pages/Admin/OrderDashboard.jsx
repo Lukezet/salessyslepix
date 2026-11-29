@@ -16,12 +16,17 @@ import { displayMedia } from "../../services/displayMedia";
 const formatCurrency = (n) =>
   new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 }).format(n || 0);
 
+function ComboDescription({ label, description }) {
+  const products = description.split(/\s+\+\s+(?=\d+(?:[.,]\d+)?\s*×\s*)/);
+  return <div className="mt-2 text-xs text-slate-600"><strong>{label}</strong><ul className="mt-1 list-disc pl-4">{products.map((product, index) => <li key={index}>{product}</li>)}</ul></div>;
+}
+
 function ComboContents({ detail }) {
   let saved = null;
   try { saved = detail.comboProductsSnapshotJson ? JSON.parse(detail.comboProductsSnapshotJson) : null; } catch { /* Old or invalid snapshots cannot be reconstructed. */ }
   if (Array.isArray(saved) && saved.length) return <div className="mt-2 text-xs text-slate-600"><p className="font-semibold">Contenido por combo:</p><ul className="list-disc pl-4">{saved.map((item, i) => <li key={i}>{item.Quantity ?? item.quantity} × {item.Name ?? item.name}</li>)}</ul></div>;
-  if (saved?.description) return <p className="mt-2 text-xs text-slate-600"><strong>Contenido por combo:</strong> {saved.description}</p>;
-  if (detail.currentComboDescription) return <p className="mt-2 text-xs text-slate-600"><strong>Composición actual del combo (no guardada en este pedido):</strong><br />{detail.currentComboDescription}</p>;
+  if (saved?.description) return <ComboDescription label="Contenido por combo:" description={saved.description} />;
+  if (detail.currentComboDescription) return <ComboDescription label="Composición actual del combo (no guardada en este pedido):" description={detail.currentComboDescription} />;
   return null;
 }
 
