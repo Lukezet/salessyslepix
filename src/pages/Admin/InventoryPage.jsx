@@ -118,7 +118,9 @@ export default function InventoryPage() {
           {v.isSubproduct && <IngredientGroupSelector groups={groups} value={v.ingredientGroupId} disabled={groupSaving || !canManage} onCreate={createGroup} onChange={group => changeGroup(v.id, group)} />}
           {canAdjust && !v.isCombo && !v.hasSubproducts && <StockEditor item={v} onSaved={load} onError={setError} />}
           {canManage && v.isSubproduct && <MinimumStockEditor item={v} onSaved={load} onError={setError} onNotice={setNotice} />}
-          {(v.isCombo || v.hasSubproducts) && <ul className="text-sm text-slate-300">{Object.entries(v.components).map(([id, qty]) => <li key={id}>{qty} {items.find(p => p.id === Number(id))?.measurementUnit ?? "unidad"} × {items.find(p => p.id === Number(id))?.name ?? "Producto no disponible"}</li>)}</ul>}
+          {v.isCombo && <div className="space-y-2 text-sm text-slate-300"><p className="font-semibold text-white">Productos del combo</p>{v.comboProducts?.length ? <ul>{v.comboProducts.map(product => <li key={product.variantId}>{product.quantity} × {product.name}</li>)}</ul> : <p>{v.comboDescription || "Composición original no disponible."}</p>}</div>}
+          {v.isCombo && <details className="text-sm text-slate-300"><summary className="cursor-pointer font-medium text-sky-200">Ver ingredientes</summary><ul className="mt-2">{Object.entries(v.components).map(([id, qty]) => <li key={id}>{qty} {items.find(p => p.id === Number(id))?.measurementUnit ?? "unidad"} × {items.find(p => p.id === Number(id))?.name ?? "Producto no disponible"}</li>)}</ul></details>}
+          {!v.isCombo && v.hasSubproducts && <ul className="text-sm text-slate-300">{Object.entries(v.components).map(([id, qty]) => <li key={id}>{qty} {items.find(p => p.id === Number(id))?.measurementUnit ?? "unidad"} × {items.find(p => p.id === Number(id))?.name ?? "Producto no disponible"}</li>)}</ul>}
           {selected[v.id] !== undefined && <label className="block text-sm">Unidades por combo<input form="combo-form" type="number" min="1" max="100000" required className="inputRan mt-1 w-full rounded p-2" value={selected[v.id]} onChange={e => setSelected(prev => ({ ...prev, [v.id]: e.target.value }))} /></label>}
         </article>)}</div>}
         {!loading && items.length === 0 && <p>Primero creá productos y sus variantes en el catálogo.</p>}
@@ -131,7 +133,7 @@ export default function InventoryPage() {
         <div className="space-y-2">{chosen.length ? chosen.map(v => <p key={v.id}>{selected[v.id]} × {v.name}</p>) : <p className="text-slate-300">Seleccioná los productos en la grilla.</p>}</div>
         {chosen.length > 0 && <div className="border-t border-white/15 pt-4 space-y-2"><p>Stock para {available} combos</p>{regular != null && <p className="text-sm text-slate-300">Por separado: {money(regular)}{Number(price) > 0 && Number(price) < regular ? ` · Ahorro: ${money(regular - Number(price))}` : ""}</p>}</div>}
         <button disabled={saving || !chosen.length || (required("name") && !name.trim())} className="admin-primary w-full p-3 disabled:opacity-50">{saving ? "Guardando…" : "Crear combo"}</button>
-        <p className="text-xs text-slate-300">Hereda la categoría y marca de un componente. Podés editar precio, imágenes y habilitación desde el catálogo.</p>
+        <p className="text-xs text-slate-300">Se agrupa en Promociones y Combos y usa la marca de un componente. Podés editar precio, imágenes y habilitación desde el catálogo.</p>
       </form>}
     </div>
   </div></section>;
