@@ -10,6 +10,8 @@ import { hasPermission } from "../../services/permissions";
 import OrderWhatsAppActions from "../../components/OrderWhatsAppActions";
 import { orderStateLabel } from "../../utils/orderState";
 import { displayMedia } from "../../services/displayMedia";
+import { useTenantConfig } from "../../store/tenantConfig";
+import { independentBlockEnabled } from "../../services/componentModules";
 // ======================
 // Utils
 // ======================
@@ -50,6 +52,9 @@ const stateBg = {
 // ======================
 export default function OrdersDashboard({ initialPageSize = 10, initialSearch = "", initialStateFilter = "" }) {
   const session = useAuth(s => s);
+  const tenantFeatures = useTenantConfig(s => s.features);
+  const tenantLoaded = useTenantConfig(s => s.isLoaded);
+  const usdEnabled = tenantLoaded && independentBlockEnabled(tenantFeatures, "dollarQuote", "store");
   const canRead = hasPermission(session, "orders.read");
   const canEdit = hasPermission(session, "orders.edit");
   const canCancel = hasPermission(session, "orders.cancel");
@@ -136,8 +141,8 @@ const buildUpdateDto = (m) => ({
   paymentAmount: m.paymentAmount !== "" && m.paymentAmount != null ? Number(m.paymentAmount) : null,
   discountAmount: m.discountAmount !== "" && m.discountAmount != null ? Number(m.discountAmount) : null,
   discountPercent: m.discountPercent !== "" && m.discountPercent != null ? Number(m.discountPercent) : null,
-  refreshExchangeRate: !!m.refreshExchangeRate,
-  exchangeRateOverride: m.exchangeRateOverride !== "" && m.exchangeRateOverride != null ? Number(m.exchangeRateOverride) : null,
+  refreshExchangeRate: usdEnabled && !!m.refreshExchangeRate,
+  exchangeRateOverride: usdEnabled && m.exchangeRateOverride !== "" && m.exchangeRateOverride != null ? Number(m.exchangeRateOverride) : null,
   details: (m.details || []).map(d => ({
     id: d.id || 0,
     productVariantId: Number(d.productVariantId),
@@ -548,10 +553,10 @@ const closeProductPanel = () => { setProdOpen(false); };
             <p className="text-gray-500">Observaciones del cliente</p>
             <p className="font-medium">{selected.customerObservations || "—"}</p>
           </div>
-           <div className="rounded-xl panel-custom-lite p-2 px-4  col-span-1 self-end">
+           {usdEnabled && <div className="rounded-xl panel-custom-lite p-2 px-4  col-span-1 self-end">
             <p className="text-gray-200">Cotizacion USD</p>
             <p className="font-semibold text-green-400 ">{formatCurrency(selected.exchangeRateAtCreation)}</p>
-          </div>
+          </div>}
           <div className="rounded-xl panel-customLight-lite  border p-2 px-4  col-span-2">
             <p className="text-gray-500">Total</p>
             <p className="font-semibold">{formatCurrency(selected.total)}</p>
@@ -597,7 +602,7 @@ const closeProductPanel = () => { setProdOpen(false); };
             <span className="text-gray-500">Descuento (ARS)</span>
             <MoneyInput step="0.01" className="" value={editModel.discountAmount} onValueChange={value => setEditModel(m => ({...m, discountAmount: value, discountPercent: ""}))} />
           </label>
-          <div className="rounded-xl panel-custom p-2 px-4 col-span-2">
+          {usdEnabled && <div className="rounded-xl panel-custom p-2 px-4 col-span-2">
             <div className="flex items-center gap-2">
               <input className="text-green-400 bg-green-400  accent-green-400" id="fxrefresh" type="checkbox" checked={!!editModel.refreshExchangeRate} onChange={e => setEditModel(m => ({...m, refreshExchangeRate: e.target.checked}))} />
               <label htmlFor="fxrefresh" className="text-xs text-green-400">Refrescar cotización</label>
@@ -606,7 +611,7 @@ const closeProductPanel = () => { setProdOpen(false); };
               <span className="text-gray-500 text-xs">cotizacion personalizada</span>
               <MoneyInput step="0.01" className="ml-2 border-2 border-amber-500 w-24 rounded-lg bg-amber-50" value={editModel.exchangeRateOverride} onValueChange={value => setEditModel(m => ({...m, exchangeRateOverride: value}))} />
             </label>
-          </div>
+          </div>}
          
         </div>
       )}
