@@ -9,6 +9,7 @@ import {
   uploadPropertyImage,
   uploadVehicleImage,
 } from "../../services/publications";
+import { hasLocationCoordinates, toLocationPayload } from "../../services/publicationLocation";
 import PropertyLocationPicker from "../realestate/PropertyLocationPicker";
 import PropertyBulkImport from "./PropertyBulkImport";
 import { useTenantConfig } from "../../store/tenantConfig";
@@ -130,11 +131,7 @@ export default function PublicationCreateDialog({ type, onClose, onSaved }) {
       setError("Ingresá un precio mayor a cero.");
       return;
     }
-    if (
-      isProperty &&
-      location.pinLatitude == null &&
-      location.addressLatitude == null
-    ) {
+    if (isProperty && !hasLocationCoordinates(location)) {
       setError(
         "Seleccioná una ubicación en el mapa o ingresá una dirección que podamos localizar.",
       );
@@ -153,16 +150,7 @@ export default function PublicationCreateDialog({ type, onClose, onSaved }) {
       };
       if (isProperty) {
         payload.imageUrls = await Promise.all(files.map(uploadPropertyImage));
-        payload.location = {
-          street: location.street || location.address,
-          streetNumber: location.streetNumber || null,
-          locality: location.locality || null,
-          province: location.province || null,
-          addressLatitude: location.addressLatitude,
-          addressLongitude: location.addressLongitude,
-          pinLatitude: location.pinLatitude,
-          pinLongitude: location.pinLongitude,
-        };
+        payload.location = toLocationPayload(location);
         payload.property = {
           propertyType: Number(form.propertyType),
           totalAreaM2: numberOrNull(form.totalAreaM2),

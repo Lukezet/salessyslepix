@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getCategories } from "../services/catalog";
 import PropertyMap from "../components/realestate/PropertyMap";
+import PublicationDrafts from "../components/publications/PublicationDrafts";
 import PublicationCreateDialog from "../components/publications/PublicationCreateDialog";
 import PublicationCatalog from "../components/publications/PublicationCatalog";
 import { useAuth } from "../store/auth";
@@ -36,9 +37,9 @@ export default function Home() {
   const [createType, setCreateType] = useState(null);
   const [publicationRevision, setPublicationRevision] = useState(0);
   const [publicationNotice, setPublicationNotice] = useState("");
-  const saved = () => {
+  const saved = (message = "Publicación creada. Ya está visible en el portal.") => {
     setPublicationRevision((value) => value + 1);
-    setPublicationNotice("Publicación creada. Ya está visible en el portal.");
+    setPublicationNotice(message);
   };
   const load = async () => {
     try {
@@ -64,6 +65,10 @@ export default function Home() {
 
   const canManageRealEstatePublications = roles?.some((role) =>
     ["RealEstateAgent", "RealEstateCoordinator", "Admin", "PlatformAdmin"].includes(role),
+  );
+  // Misma condición que el alta de inmuebles; la API vuelve a autorizar.
+  const draftsPanel = isAuthenticated && realEstateEnabled && canManageRealEstatePublications && (
+    <PublicationDrafts revision={publicationRevision} onPublished={() => saved("Publicación publicada. Ya está visible en el portal.")} />
   );
   const realEstateActions = isAuthenticated &&
     (realEstateEnabled || vehiclesEnabled) && (
@@ -115,6 +120,7 @@ export default function Home() {
       <>
         {publicationNotice && <p role="status" className="mb-4 text-sm">{publicationNotice}</p>}
         {realEstateActions && <div className="mb-4">{realEstateActions}</div>}
+        {draftsPanel}
         {interactiveMapEnabled && config?.slug && (
           <PropertyMap refreshKey={publicationRevision} companySlug={config.slug} />
         )}
@@ -130,7 +136,7 @@ export default function Home() {
         {createType && (
           <PublicationCreateDialog
             type={createType}
-            onSaved={saved} onClose={() => setCreateType(null)}
+            onSaved={() => saved()} onClose={() => setCreateType(null)}
           />
         )}
       </>
@@ -193,6 +199,7 @@ export default function Home() {
         </div>
       )}
       {realEstateActions && <div className="mt-6">{realEstateActions}</div>}
+      {draftsPanel}
       {interactiveMapEnabled && config?.slug && (
         <PropertyMap refreshKey={publicationRevision} companySlug={config.slug} />
       )}
@@ -208,7 +215,7 @@ export default function Home() {
       {createType && (
         <PublicationCreateDialog
           type={createType}
-          onSaved={saved} onClose={() => setCreateType(null)}
+          onSaved={() => saved()} onClose={() => setCreateType(null)}
         />
       )}
     </section>
