@@ -68,6 +68,11 @@ export async function publishPublication(id) {
   return data;
 }
 
+export async function setPublicationLocation(id, location) {
+  const { data } = await axiosClient.put(`/api/publications/${id}/location`, location);
+  return data;
+}
+
 function normalizePublicationMedia(publication) {
   if (!publication) return publication;
   const source = (url) => resolveMediaSource(url, import.meta.env.VITE_API_BASE_URL, window.location.origin);
