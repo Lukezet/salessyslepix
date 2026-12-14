@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import SidePanel from "../../components/SidePanel";
+import PasswordInput from "../../components/auth/PasswordInput";
 import { useAuth } from "../../store/auth";
 import {
   hasPermission,
@@ -574,9 +575,8 @@ function UserEditor({ user, roles, onClose, onSaved, ownAccount }) {
         {!user.id && (
           <label className="grid gap-2 text-sm">
             Contraseña temporal
-            <input
+            <PasswordInput
               required
-              type="password"
               minLength={12}
               maxLength={72}
               autoComplete="new-password"
@@ -730,9 +730,8 @@ function ResetAccess({ user, onClose, onSaved }) {
         </p>
         <label className="grid gap-2 text-sm">
           Nueva contraseña temporal
-          <input
+          <PasswordInput
             required
-            type="password"
             minLength={12}
             maxLength={72}
             autoComplete="new-password"

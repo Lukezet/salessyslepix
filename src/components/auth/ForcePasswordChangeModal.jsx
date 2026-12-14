@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { changePassword } from "../../services/catalog";
 import { useAuth } from "../../store/auth";
+import { validateNewPassword } from "../../services/passwordRules";
+import PasswordInput from "./PasswordInput";
 
 export default function ForcePasswordChangeModal() {
   const required = useAuth((state) => state.mustChangePassword);
@@ -16,8 +18,8 @@ export default function ForcePasswordChangeModal() {
   if (!required) return null;
   const submit = async (event) => {
     event.preventDefault();
-    if (newPassword.length < 12) return setError("La nueva contraseña debe tener al menos 12 caracteres.");
-    if (newPassword !== confirmation) return setError("Las contraseñas nuevas no coinciden.");
+    const invalid = validateNewPassword(newPassword, confirmation);
+    if (invalid) return setError(invalid);
     setSaving(true); setError("");
     try {
       await changePassword({ currentPassword, newPassword });
@@ -33,9 +35,9 @@ export default function ForcePasswordChangeModal() {
       <p className="mt-2 text-sm text-slate-600">Tu cuenta fue creada con una contraseña inicial. Para continuar, elegí una contraseña personal.</p>
       <p className="mt-2 text-sm text-slate-600">Al guardar, renovaremos tu sesión con la nueva contraseña.</p>
       <div className="mt-5 space-y-3">
-        <label className="grid gap-1 text-sm font-medium">Contraseña inicial<input required type="password" autoFocus value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" /></label>
-        <label className="grid gap-1 text-sm font-medium">Nueva contraseña<input required minLength="12" type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" /></label>
-        <label className="grid gap-1 text-sm font-medium">Repetir nueva contraseña<input required minLength="12" type="password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" /></label>
+        <label className="grid gap-1 text-sm font-medium">Contraseña inicial<PasswordInput required autoComplete="current-password" autoFocus value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" /></label>
+        <label className="grid gap-1 text-sm font-medium">Nueva contraseña<PasswordInput required minLength="12" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" /></label>
+        <label className="grid gap-1 text-sm font-medium">Repetir nueva contraseña<PasswordInput required minLength="12" autoComplete="new-password" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} className="rounded-lg border border-slate-300 px-3 py-2" /></label>
       </div>
       {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
       <button disabled={saving} className="mt-6 w-full rounded-lg bg-slate-900 px-4 py-2 font-semibold text-white disabled:opacity-60">{saving ? "Actualizando…" : "Guardar nueva contraseña"}</button>

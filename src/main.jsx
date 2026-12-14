@@ -12,6 +12,7 @@ const AdminPage = lazy(() => import("./pages/Admin/AdminPage"));
 const OrdersDashboard = lazy(() => import("./pages/Admin/OrderDashboard"));
 const SearchPage = lazy(() => import("./pages/SearchPage"));
 const TermsPage = lazy(() => import("./pages/TermsPage"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 
 import RequireAuth from "./components/auth/RequireAuth";
 import RequireRole from "./components/auth/RequireRole";
@@ -21,6 +22,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <BrowserRouter>
     <Suspense fallback={<main className="grid min-h-dvh place-items-center bg-slate-950 text-slate-100" aria-busy="true">Cargando…</main>}>
       <Routes>
+      <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
       <Route path="/" element={<App />}>
         <Route index element={<Home />} />
         <Route path="category/:id" element={<CategoryPage />} />
