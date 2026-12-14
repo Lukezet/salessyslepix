@@ -61,7 +61,7 @@ export default function PublicationCatalog({ companySlug, showProperties, showVe
         const details = property ? item.property ?? item.propertyDetails ?? {} : item.vehicle ?? item.vehicleDetails ?? {};
         const subtitle = property
           ? [details.rooms && `${details.rooms} ambientes`, details.coveredAreaM2 && `${details.coveredAreaM2} m²`].filter(Boolean).join(" · ")
-          : [details.brand, details.model, details.year].filter(Boolean).join(" · ");
+          : [details.make, details.model, details.year].filter(Boolean).join(" · ");
         const detailsEnabled = property ? showPropertyDetails : showVehicleDetails;
         return <article key={item.id} className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
           <div className="h-48 bg-neutral-100 bg-cover bg-center" style={cover ? { backgroundImage: `url(${cover})` } : undefined}>
