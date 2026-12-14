@@ -204,7 +204,7 @@ export default function PublicationCreateDialog({ type, onClose, onSaved }) {
       setError(
         requestError.response?.data?.error ||
           requestError.message ||
-          "No se pudo guardar la publicaci�n.",
+          "No se pudo guardar la publicación.",
       );
     } finally {
       setSaving(false);
