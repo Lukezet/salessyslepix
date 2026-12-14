@@ -272,3 +272,10 @@ export async function applyPriceIncrease({ percent, brandIds=[], providerIds=[],
 export async function changePassword({ currentPassword, newPassword }) {
   await axiosClient.post("/api/auth/change-password", { currentPassword, newPassword });
 }
+export async function forgotPassword(email) {
+  await axiosClient.post("/api/auth/forgot-password", { email });
+}
+export async function resetPassword({ token, newPassword }) {
+  const { data } = await axiosClient.post("/api/auth/reset-password", { token, newPassword });
+  return data; // { portalSlug }
+}
