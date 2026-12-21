@@ -466,7 +466,7 @@ const closeProductPanel = () => { setProdOpen(false); };
                       </div>
                       {canCancel && <button
                         onClick={() => setConfirmDelete(o)}
-                        className="px-2.5 py-1.5 rounded-xl border text-xs hover:bg-rose-50 btn-custom hover:text-rose-600"
+                        className="px-2.5 py-1.5 rounded-xl border border-red-700 bg-transparent text-xs font-semibold text-red-700 cursor-pointer hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-700"
                       >
                         Eliminar
                       </button>}

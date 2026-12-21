@@ -183,11 +183,12 @@ export function useFeature(feature) {
 }
 
 // null mientras se resuelve; sólo usar en pantallas con sesión iniciada.
-export function useGastronomyEnabled() {
+export function useGastronomyEnabled(active = true) {
   const slug = useTenantConfig((state) => state.config?.slug);
   const ready = useTenantConfig((state) => state.gastronomyFor === slug && Boolean(slug));
   const enabled = useTenantConfig((state) => state.features.gastronomy);
-  useEffect(() => { useTenantConfig.getState().loadGastronomy(); }, [slug]);
+  // La config autenticada solo se pide con sesión de personal, para no disparar 401 a visitantes.
+  useEffect(() => { if (active) useTenantConfig.getState().loadGastronomy(); }, [slug, active]);
   return ready ? enabled : null;
 }
 

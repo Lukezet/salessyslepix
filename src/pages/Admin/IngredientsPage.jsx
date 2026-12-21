@@ -278,7 +278,7 @@ export default function IngredientsPage() {
                     )}
                     {canAdjust && (
                       <button
-                        className="admin-secondary inline-flex items-center gap-2 px-3 py-2"
+                        className="inline-flex items-center gap-2 rounded-xl border border-red-700 bg-transparent px-3 py-2 font-semibold text-red-700 cursor-pointer hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-700"
                         onClick={() =>
                           setPanel({ mode: "delete", id: item.id })
                         }

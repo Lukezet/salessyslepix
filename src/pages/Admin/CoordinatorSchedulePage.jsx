@@ -58,7 +58,8 @@ export default function CoordinatorSchedulePage() {
       const response = await getCoordinatorWeek(isoDate(week));
       setAdvisors(Array.isArray(response?.advisors) ? response.advisors : []);
     } catch (requestError) {
-      setError(requestError?.response?.data?.error ?? "No se pudo cargar la agenda de asesores.");
+      // 404: la empresa todavía no tiene agenda habilitada; no es una falla.
+      if (requestError?.response?.status !== 404) setError("No pudimos cargar la agenda. Revisá tu conexión e intentá de nuevo.");
       setAdvisors([]);
     } finally {
       setLoading(false);
@@ -71,6 +72,7 @@ export default function CoordinatorSchedulePage() {
     if (!advisors.some((advisor) => String(advisor.id) === selectedAdvisorId)) setSelectedAdvisorId(String(advisors[0].id));
   }, [advisors, selectedAdvisorId]);
   const days = useMemo(() => Array.from({ length: 5 }, (_, index) => addDays(week, index)), [week]);
+  const hasAgenda = advisors.some((advisor) => advisor.availability?.length || advisor.visits?.length);
   const selectedAdvisor = advisors.find((advisor) => String(advisor.id) === selectedAdvisorId) ?? advisors[0] ?? null;
 
   return (
@@ -78,7 +80,7 @@ export default function CoordinatorSchedulePage() {
       <div className="admin-shell space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="admin-title">Coordinación de visitas.</h1>
+            <h1 className="admin-title">Coordinación de visitas</h1>
             <p className="admin-subtitle mt-3">Disponibilidad, visitas pendientes y confirmadas de cada asesor inmobiliario.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -101,7 +103,7 @@ export default function CoordinatorSchedulePage() {
           <button type="button" className="admin-secondary px-3 py-2" onClick={() => setWeek((current) => addDays(current, 7))}>Semana siguiente →</button>
           {advisors.length > 0 && <label className="ml-0 flex max-w-full flex-wrap items-center gap-2 text-sm font-semibold text-slate-700 sm:ml-2"><span className="whitespace-nowrap">Ver agenda de</span><select value={selectedAdvisorId} onChange={(event) => setSelectedAdvisorId(event.target.value)} className="min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium text-slate-900 shadow-sm">{advisors.map((advisor) => <option key={advisor.id} value={advisor.id}>{advisor.name} · {advisor.role === "RealEstateAgent" ? "Asesor" : "Coordinador"}</option>)}</select></label>}
         </div>
-        {loading ? <ScheduleSkeleton /> : advisors.length === 0 ? <><div className="admin-glass rounded-2xl px-5 py-4 text-sm text-slate-600">Todavía no hay asesores creados. El calendario queda disponible para planificar la semana.</div><AdvisorWeek advisor={{ id: "empty-week", name: "Agenda sin asesores", email: "Creá un asesor o cargá tu disponibilidad como coordinador.", availability: [], visits: [] }} days={days} onSelectVisit={setSelectedVisit} /></> : selectedAdvisor && <AdvisorWeek advisor={selectedAdvisor} days={days} onSelectVisit={setSelectedVisit} />}
+        {loading ? <ScheduleSkeleton /> : error ? null : !hasAgenda ? <div className="admin-glass rounded-2xl px-6 py-10 text-center"><h2 className="text-lg font-bold text-slate-900">Todavía no hay agenda cargada</h2><p className="mx-auto mt-2 max-w-md text-sm text-slate-600">Cargá la disponibilidad de tus asesores para ver acá las visitas pendientes y confirmadas.</p><button type="button" className="admin-primary mt-5 px-4 py-2" onClick={() => (advisors.length ? setMyScheduleOpen(true) : setCreateAdvisorOpen(true))}>{advisors.length ? "Mi disponibilidad" : "Crear asesor"}</button></div> : selectedAdvisor && <AdvisorWeek advisor={selectedAdvisor} days={days} onSelectVisit={setSelectedVisit} />}
         {selectedVisit && <RescheduleDialog visit={selectedVisit} onClose={() => setSelectedVisit(null)} onSaved={async () => { setSelectedVisit(null); await load(); }} />}
         {createAdvisorOpen && <CreateAdvisorDialog onClose={() => setCreateAdvisorOpen(false)} onSaved={async () => { setCreateAdvisorOpen(false); await load(); }} />}
         {myScheduleOpen && <AgentScheduleDialog onClose={() => { setMyScheduleOpen(false); load(); }} />}

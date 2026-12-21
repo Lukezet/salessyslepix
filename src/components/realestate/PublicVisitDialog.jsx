@@ -87,7 +87,7 @@ export default function PublicVisitDialog({ publication, companySlug, agents, on
           <label className="grid gap-1 text-sm">Nota opcional<textarea maxLength={2000} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} className={fieldClass} /></label>
         </div>
         {verification && <label className="mt-3 grid gap-1 text-sm">Código del correo<input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value)} className={fieldClass} /><button type="button" onClick={() => { setVerification(null); setCode(""); }}>Solicitar otro código</button></label>}
-        <button disabled={loading || !slot} className="mt-5 w-full rounded-xl bg-neutral-900 px-4 py-3 font-semibold text-white disabled:opacity-50">{saving ? "Enviando…" : sent ? "Solicitud registrada" : verification ? "Verificar y enviar solicitud" : "Verificar correo"}</button>
+        <button disabled={loading || !slot} className="btn-custom mt-5 w-full px-4 py-3 disabled:opacity-50">{saving ? "Enviando…" : sent ? "Solicitud registrada" : verification ? "Verificar y enviar solicitud" : "Verificar correo"}</button>
       </fieldset>}
       {message && <p role="status" className="mt-4 text-sm text-neutral-700">{message}</p>}
       {retryAt && <p className="mt-2 text-sm text-neutral-600">Podés volver a intentar a partir de {new Date(retryAt).toLocaleString("es-AR")}.</p>}

@@ -1,4 +1,4 @@
-import { Link, NavLink, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../../store/auth";
 import { useGastronomyEnabled } from "../../store/tenantConfig";
 import { hasPermission } from "../../services/permissions";
@@ -10,11 +10,6 @@ function useGastronomyAccess(slug) {
   const session = useAuth((state) => state);
   const allowed = GASTRONOMY_TABS.some((tab) => hasPermission(session, tab.permission));
   return enabled && allowed && Boolean(slug) ? `/${slug}/gastronomia` : null;
-}
-
-export function GastronomyNavLink({ slug, className, onClick }) {
-  const href = useGastronomyAccess(slug);
-  return href ? <NavLink to={href} className={className} onClick={onClick}>Gastronomía</NavLink> : null;
 }
 
 export function GastronomyCard() {

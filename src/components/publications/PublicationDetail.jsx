@@ -93,7 +93,7 @@ function VisitRequest({ publication, companySlug, appointmentsEnabled }) {
   const canRegisterVisit = appointmentsEnabled && isAuthenticated && empresaSlug?.toLowerCase() === companySlug?.toLowerCase() &&
     roles?.some((role) => ["RealEstateAgent", "RealEstateCoordinator", "Admin"].includes(role));
   return <>
-    <button type="button" onClick={() => setDialog(appointmentsEnabled ? "public" : "unavailable")} className="mt-7 w-full rounded-xl bg-neutral-900 px-4 py-3 font-semibold text-white hover:bg-neutral-800">Coordinar visita</button>
+    <button type="button" onClick={() => setDialog(appointmentsEnabled ? "public" : "unavailable")} className="btn-custom mt-7 w-full px-4 py-3">Coordinar visita</button>
     {dialog === "unavailable" && <p role="status" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">La inmobiliaria todavía no tiene una agenda de visitas habilitada. Contactala para coordinar un horario.</p>}
     {canRegisterVisit && <button type="button" onClick={() => setDialog("manual")} className="mt-3 w-full rounded-xl border border-neutral-900 px-4 py-3 font-semibold text-neutral-900 hover:bg-neutral-200">Cargar visita recibida por otro medio</button>}
     {dialog === "public" && appointmentsEnabled && <PublicVisitDialog publication={publication} companySlug={companySlug} agents={agents} onClose={() => setDialog(null)} />}

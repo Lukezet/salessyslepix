@@ -35,7 +35,7 @@ export default function ClientsPage() {
       <div className="admin-shell space-y-7">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="admin-title">Tus clientes, con otra presencia.</h1>
+          <h1 className="admin-title">Tus clientes, con otra presencia</h1>
           <p className="admin-subtitle mt-3">Administrá cada portal, revisá su identidad y abrí la experiencia pública desde un solo lugar.</p>
         </div>
         <GuideButton tour="clients" className="admin-secondary" /><Link data-tour="client-create" to="/admin?section=clients-new" className="admin-primary px-5 py-3 text-center"><span aria-hidden="true">+</span> Crear empresa</Link>

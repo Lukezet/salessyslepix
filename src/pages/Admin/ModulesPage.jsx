@@ -74,7 +74,7 @@ export default function ModulesPage() {
 
   return <section className="admin-premium"><div className="admin-shell space-y-7">
     <div className="flex flex-wrap items-start justify-between gap-4">
-      <div><h1 className="admin-title">Módulos por categoría.</h1><p className="admin-subtitle mt-3">Configurá una vez lo que incluye Tienda, Inmuebles y Vehículos.</p></div>
+      <div><h1 className="admin-title">Módulos por categoría</h1><p className="admin-subtitle mt-3">Configurá una vez lo que incluye Tienda, Inmuebles y Vehículos.</p></div>
       <GuideButton tour="modules" className="admin-secondary" disabled={loading || saving || Boolean(loadError)} />
     </div>
     <div data-tour="module-scope" className="space-y-4">

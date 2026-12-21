@@ -45,7 +45,7 @@ export default function ClientCreatePage() {
     }
   };
   return <section className="admin-premium"><div className="admin-shell space-y-7">
-    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="admin-title">Diseñá su próximo portal.</h1><p className="admin-subtitle mt-3">Configurá la base operativa y la identidad que verá cada visitante.</p></div><GuideButton tour="clientCreate" className="admin-secondary shrink-0" /><Link className="admin-secondary shrink-0 px-4 py-2.5 text-sm" to="/admin?section=clients">← Volver</Link></div>
+    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="admin-title">Diseñá su próximo portal</h1><p className="admin-subtitle mt-3">Configurá la base operativa y la identidad que verá cada visitante.</p></div><GuideButton tour="clientCreate" className="admin-secondary shrink-0" /><Link className="admin-secondary shrink-0 px-4 py-2.5 text-sm" to="/admin?section=clients">← Volver</Link></div>
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_.92fr]">
       <div data-tour="client-basics" className="admin-glass space-y-5 rounded-2xl p-5 sm:p-7">
         <div><h2 className="text-lg font-semibold text-white">Fundamentos de la empresa</h2><p className="mt-1 text-sm text-slate-400">Primero los datos operativos; luego definimos la experiencia de marca.</p></div>
