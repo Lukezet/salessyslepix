@@ -9,7 +9,8 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import { LogOut } from "lucide-react";
+import { LogOut, LayoutDashboard, Receipt, Package, Boxes, CalendarCheck, Users } from "lucide-react";
+import StaffRail from "./StaffRail";
 import { useCart } from "../store/cart";
 import { useAuth } from "../store/auth";
 import { useUsdRate } from "../store/usdRate";
@@ -171,6 +172,18 @@ export default function Navbar() {
     !roles?.some((role) => ["RealEstateCoordinator", "Admin", "PlatformAdmin"].includes(role));
   const userName = useAuth((s) => s.userName);
   const logout = useAuth((s) => s.logout);
+  // Accesos de gestión: una sola lista para el riel (escritorio) y el menú móvil.
+  // Para sumar un grupo nuevo (p. ej. «Local») basta agregar entradas aquí.
+  const staffItems = [
+    canManage && { key: "panel", label: "Gestión", icon: LayoutDashboard, to: companyPanelHref },
+    canManage && storeEnabled && canOrders && { key: "orders", group: "Tienda", label: "Ventas", icon: Receipt, to: ordersHref, tour: "portal-orders" },
+    canManage && storeEnabled && canProducts && { key: "products", group: "Tienda", label: "Productos", icon: Package, to: productsHref, tour: "portal-products" },
+    canManage && storeEnabled && canInventory && { key: "inventory", group: "Tienda", label: "Stock", icon: Boxes, to: clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory" },
+    showCoordinatorNavigation && { key: "coordination", group: "Inmuebles", label: "Coordinar", icon: CalendarCheck, to: coordinatorHref, tour: "portal-coordinator" },
+    showAgentSchedule && { key: "agent-schedule", group: "Inmuebles", label: "Coordinar", icon: CalendarCheck, tour: "portal-agent-schedule", onClick: () => { setOpen(false); setAgentScheduleOpen(true); } },
+    canManage && hasPermission(session, "users.manage") && { key: "users", label: "Usuarios", icon: Users, to: clientSlug ? `/${clientSlug}/admin?section=users` : "/admin?section=users" },
+  ].filter(Boolean);
+  const showStaffRail = staffItems.length > 0;
   const { logoUrl } = useTenantBranding();
   const tenantName = useTenantConfig(
     (s) => s.config?.name ?? (clientSlug || "LePix"),
@@ -296,7 +309,7 @@ export default function Navbar() {
                   aria-controls="usd-rate-popover"
                   title="Cotización del dólar blue"
                 >
-                  <span>$ USD</span>
+                  <span>USD</span><b className="tabular-nums">{usdRate != null ? usdRate.toLocaleString("es-AR", { maximumFractionDigits: 0 }) : "—"}</b>
                 </button>
                 {usdOpen && (
                   <div id="usd-rate-popover" className="tenant-usd-popover">
@@ -411,9 +424,6 @@ export default function Navbar() {
           className={`${isPlatformAdmin ? "admin-nav" : "tenant-nav"} ml-auto hidden shrink-0 items-center font-semibold xl:col-start-3 xl:row-start-1 xl:justify-self-end xl:flex`}
         >
           {isAuth && !isPlatformAdmin && !isVisitorPreview && <GuideButton tour="portal" />}
-          {hasPlatformAdminRole && !isPlatformAdmin && (
-            <NavLink to={panelHref}>Panel</NavLink>
-          )}
           {!isPlatformAdmin && (
             <NavLink
               to={homeHref}
@@ -422,16 +432,6 @@ export default function Navbar() {
             >
               Inicio
             </NavLink>
-          )}
-          {showCoordinatorNavigation && (
-            <NavLink data-tour="portal-coordinator" to={coordinatorHref} className="transition active:scale-95">
-              Coordinar
-            </NavLink>
-          )}
-          {showAgentSchedule && (
-            <button type="button" data-tour="portal-agent-schedule" onClick={() => setAgentScheduleOpen(true)} className="transition active:scale-95">
-              Coordinar
-            </button>
           )}
           {isPlatformAdmin && (
             <NavLink
@@ -446,20 +446,6 @@ export default function Navbar() {
               Módulos
             </NavLink>
           )}
-          {canManage && <NavLink to={companyPanelHref} className="transition active:scale-95">Gestión</NavLink>}
-          {canManage && storeEnabled && (
-            <>
-              {canOrders && <NavLink data-tour="portal-orders" to={ordersHref} className="transition active:scale-95">
-                Ventas
-              </NavLink>}
-
-              {canProducts && <NavLink data-tour="portal-products" to={productsHref} className="transition active:scale-95">
-                Productos
-              </NavLink>}
-              {canInventory && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"} className="transition active:scale-95">Stock</NavLink>}
-            </>
-          )}
-
           {showStoreNavigation && (
             <NavLink
               data-tour="portal-cart" to={cartHref}
@@ -488,7 +474,7 @@ export default function Navbar() {
           )}
 
           {/* Login / Usuario */}
-          {!isAuth ? (
+          {showStaffRail ? null : !isAuth ? (
             <button
               onClick={() => !isVisitorPreview && setLoginOpen(true)}
               disabled={isVisitorPreview}
@@ -581,24 +567,6 @@ export default function Navbar() {
               Inicio
             </NavLink>
           )}
-          {showCoordinatorNavigation && (
-            <NavLink
-              data-tour="portal-coordinator" to={coordinatorHref}
-              className="mobile-nav-item"
-              onClick={() => setOpen(false)}
-            >
-              Coordinar
-            </NavLink>
-          )}
-          {showAgentSchedule && (
-            <button
-              type="button"
-              className="mobile-nav-item text-left"
-              data-tour="portal-agent-schedule" onClick={() => { setOpen(false); setAgentScheduleOpen(true); }}
-            >
-              Coordinar
-            </button>
-          )}
           {showStoreNavigation && (
             <NavLink
               data-tour="portal-cart" to={cartHref}
@@ -626,25 +594,16 @@ export default function Navbar() {
               Módulos
             </NavLink>
           )}
-          {canManage && <NavLink to={companyPanelHref} className="mobile-nav-item" onClick={() => setOpen(false)}>Gestión</NavLink>}
-          {canManage && storeEnabled && (
-            <>
-              {canProducts && <NavLink
-                data-tour="portal-products" to={productsHref}
-                className="mobile-nav-item"
-                onClick={() => setOpen(false)}
-              >
-                Productos
-              </NavLink>}
-              {canOrders && <NavLink
-                data-tour="portal-orders" to={ordersHref}
-                className="mobile-nav-item"
-                onClick={() => setOpen(false)}
-              >
-                Ventas
-              </NavLink>}
-              {canInventory && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"} className="mobile-nav-item" onClick={() => setOpen(false)}>Stock</NavLink>}
-            </>
+          {staffItems.map(({ key, label, to, onClick, tour }) =>
+            to ? (
+              <NavLink key={key} data-tour={tour} to={to} className="mobile-nav-item" onClick={() => setOpen(false)}>
+                {label}
+              </NavLink>
+            ) : (
+              <button key={key} type="button" data-tour={tour} className="mobile-nav-item text-left" onClick={onClick}>
+                {label}
+              </button>
+            ),
           )}
 
           {!isAuth ? (
@@ -675,6 +634,10 @@ export default function Navbar() {
           )}
         </div>
       </div>
+
+      {showStaffRail && (
+        <StaffRail items={staffItems} userName={userName} platformPanelHref={hasPlatformAdminRole ? panelHref : undefined} onLogout={logout} />
+      )}
 
       {agentScheduleOpen && <AgentScheduleDialog onClose={() => setAgentScheduleOpen(false)} />}
 

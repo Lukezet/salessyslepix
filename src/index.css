@@ -146,21 +146,53 @@
    con la navegación principal. */
 .tenant-usd-trigger {
   display: inline-flex;
-  height: 2.2rem;
+  height: 2rem;
   align-items: center;
-  gap: .25rem;
-  border: 1px solid color-mix(in srgb, var(--tenant-color-on-primary) 38%, transparent);
+  overflow: hidden;
+  border: 1px solid currentColor;
   border-radius: 999px;
-  padding: 0 .78rem;
   color: var(--tenant-color-on-primary);
   font-size: .76rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: .02em;
-  background: color-mix(in srgb, var(--tenant-color-on-primary) 11%, transparent);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent);
-  transition: transform .16s ease, background .16s ease, box-shadow .16s ease;
 }
-.tenant-usd-trigger:hover { background: color-mix(in srgb, var(--tenant-color-on-primary) 20%, transparent); box-shadow: 0 7px 18px rgba(15,23,42,.16); transform: translateY(-1px); }
+.tenant-usd-trigger > * { padding: 0 .65rem; line-height: 2rem; }
+.tenant-usd-trigger > b { background: var(--tenant-color-on-primary); color: var(--tenant-color-primary); font-weight: 700; }
+.tenant-usd-trigger:hover > b { opacity: .88; }
+.tenant-usd-trigger:focus-visible { outline: 2px solid var(--tenant-color-on-primary); outline-offset: 2px; }
+
+/* Riel lateral del personal: neutro en todos los clientes; solo la marca activa usa el color del cliente.
+   Regla de contraste: la línea activa es el primario aclarado 45 % hacia blanco (con #030201 queda ≈3,6:1 sobre el riel). */
+.staff-rail { display: none; }
+@media (min-width: 1280px) {
+  .tenant-portal:has(.staff-rail) { padding-left: 56px; }
+  .staff-rail {
+    position: fixed; inset: 0 auto 0 0; z-index: 1100; display: flex; flex-direction: column; width: 56px;
+    overflow: hidden; padding: .5rem 0; background: #1d1d1f; color: #f5f5f7; transition: width .18s ease, box-shadow .18s ease;
+  }
+  .staff-rail:hover, .staff-rail:focus-within { width: 208px; box-shadow: 8px 0 24px rgba(0,0,0,.28); }
+  .staff-rail ul { flex: 1; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+  .staff-rail-item {
+    position: relative; display: flex; width: 100%; height: 44px; align-items: center; gap: 1rem; padding: 0 1rem;
+    white-space: nowrap; font-size: .9rem; font-weight: 600; color: inherit; text-align: left; cursor: pointer;
+  }
+  .staff-rail-item svg { width: 24px; height: 24px; flex: none; }
+  .staff-rail-item span { overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .12s ease; }
+  .staff-rail:hover .staff-rail-item span, .staff-rail:focus-within .staff-rail-item span { opacity: 1; }
+  .staff-rail-item:hover { background: rgba(255,255,255,.08); }
+  .staff-rail-item:focus-visible, .staff-rail-menu :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+  .staff-rail-item[aria-current="page"] {
+    background: color-mix(in srgb, var(--tenant-color-primary) 30%, #1d1d1f); color: #fff;
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--tenant-color-primary) 55%, #fff);
+  }
+  .staff-rail-group { height: 0; margin: 0; overflow: hidden; padding: 0 1rem; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #a1a1a6; opacity: 0; transition: opacity .12s ease; white-space: nowrap; }
+  .staff-rail:hover .staff-rail-group, .staff-rail:focus-within .staff-rail-group { height: 1.6rem; padding-top: .55rem; opacity: 1; }
+  .staff-rail-account { position: relative; border-top: 1px solid rgba(255,255,255,.14); padding-top: .5rem; }
+  .staff-rail-menu { position: absolute; left: .5rem; bottom: 100%; display: flex; width: 12rem; flex-direction: column; overflow: hidden; border-radius: .6rem; background: #1d1d1f; box-shadow: 0 10px 28px rgba(0,0,0,.4); }
+  .staff-rail-menu :is(a, button) { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; color: #f5f5f7; font-size: .85rem; text-align: left; }
+  .staff-rail-menu :is(a, button):hover { background: rgba(255,255,255,.1); }
+  .staff-rail-menu svg { width: 18px; height: 18px; }
+}
 .tenant-usd-popover { position: absolute; left: 0; top: 2.85rem; z-index: 40; width: 16rem; overflow: hidden; border: 1px solid rgba(15,23,42,.13); border-radius: 1rem; background: #fff; color: #0f172a; box-shadow: 0 20px 45px rgba(15,23,42,.20); }
 .tenant-usd-heading { display: flex; align-items: center; gap: .65rem; padding: .8rem .85rem; color: var(--tenant-color-on-primary); background: linear-gradient(135deg, var(--tenant-color-primary), color-mix(in srgb, var(--tenant-color-primary) 72%, #111827)); }
 .tenant-usd-popover-icon { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: .65rem; background: color-mix(in srgb, #fff 20%, transparent); font-weight: 900; font-size: 1.1rem; }
