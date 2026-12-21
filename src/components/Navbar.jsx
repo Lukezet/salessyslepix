@@ -424,15 +424,6 @@ export default function Navbar() {
           className={`${isPlatformAdmin ? "admin-nav" : "tenant-nav"} ml-auto hidden shrink-0 items-center font-semibold xl:col-start-3 xl:row-start-1 xl:justify-self-end xl:flex`}
         >
           {isAuth && !isPlatformAdmin && !isVisitorPreview && <GuideButton tour="portal" />}
-          {!isPlatformAdmin && (
-            <NavLink
-              to={homeHref}
-              onClick={goHome}
-              className="transition active:scale-95"
-            >
-              Inicio
-            </NavLink>
-          )}
           {isPlatformAdmin && (
             <NavLink
               to="/admin?section=clients"
