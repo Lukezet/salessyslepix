@@ -531,8 +531,10 @@ export default function Navbar() {
       <div
         id="mobile-menu"
         className={
-          "xl:hidden bg-white overflow-hidden transition-all duration-300 " +
-          (open ? "max-h-72 opacity-100" : "max-h-0 opacity-0")
+          "xl:hidden bg-white transition-all duration-300 " +
+          (open
+            ? "max-h-[calc(100dvh-3.5rem)] overflow-y-auto opacity-100"
+            : "max-h-0 overflow-hidden opacity-0")
         }
       >
         <div
