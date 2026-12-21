@@ -6,6 +6,8 @@ import PriceIncreasePanel from "../../components/Admin/PriceIncreasePanel";
 import ProductForm from "../../components/Admin/ProductForm";
 import SidePanel from "../../components/SidePanel";
 import ProductBulkImport from "../../components/Admin/ProductBulkImport";
+import FudoImport from "../../components/Admin/FudoImport";
+import { GastronomyCard } from "../Gastronomy/GastronomyAccess";
 import { useTenantConfig } from "../../store/tenantConfig";
 import ClientsPage from "./ClientsPage";
 import ClientCreatePage from "./ClientCreatePage";
@@ -160,6 +162,7 @@ const filtered = useMemo(() => {
       {err && <div className="rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-100">{err}</div>}
 
       {storeEnabled && <ProductBulkImport onImported={load} />}
+      {storeEnabled && <FudoImport onImported={load} />}
 
       {/* LISTA */}
       {loading ? (
@@ -424,6 +427,7 @@ function PanelOverview() {
         <p className="mt-2 text-sm text-slate-300">Disponibilidad de asesores, visitas y agenda semanal.</p>
         <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Abrir coordinación →</span>
       </Link>}
+      <GastronomyCard />
       {storeEnabled && canOrders && <Link to={clientSlug ? `/${clientSlug}/ordersDashboard` : "/ordersDashboard"} className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
         <h2 className="text-lg font-bold text-white">Ventas</h2>
         <p className="mt-2 text-sm text-slate-300">Pedidos recibidos, estados y seguimiento de entregas.</p>

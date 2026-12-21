@@ -23,6 +23,7 @@ import AgentScheduleDialog from "./realestate/AgentScheduleDialog";
 import { isVisitorPreview as getVisitorPreviewMode } from "../utils/visitorPreview";
 import { MODULES, independentBlockEnabled } from "../services/componentModules";
 import { hasPermission, COMPANY_ROLES } from "../services/permissions";
+import { GastronomyNavLink } from "../pages/Gastronomy/GastronomyAccess";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -446,6 +447,7 @@ export default function Navbar() {
             </NavLink>
           )}
           {canManage && <NavLink to={companyPanelHref} className="transition active:scale-95">Gestión</NavLink>}
+          {canManage && <GastronomyNavLink slug={clientSlug} className="transition active:scale-95" />}
           {canManage && storeEnabled && (
             <>
               {canOrders && <NavLink data-tour="portal-orders" to={ordersHref} className="transition active:scale-95">
@@ -626,6 +628,7 @@ export default function Navbar() {
             </NavLink>
           )}
           {canManage && <NavLink to={companyPanelHref} className="mobile-nav-item" onClick={() => setOpen(false)}>Gestión</NavLink>}
+          {canManage && <GastronomyNavLink slug={clientSlug} className="mobile-nav-item" onClick={() => setOpen(false)} />}
           {canManage && storeEnabled && (
             <>
               {canProducts && <NavLink

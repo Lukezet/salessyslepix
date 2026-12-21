@@ -1,0 +1,119 @@
+// Reglas puras del módulo (sin red) para poder probarlas con node --test.
+export const PAYMENT_METHODS = ["Efectivo", "Transferencia", "Débito", "Crédito", "QR"];
+export const GASTRONOMY_TABS = [
+  { key: "", label: "Mostrador", permission: "orders.create" },
+  { key: "cocina", label: "Cocina", permission: "orders.read" },
+  { key: "caja", label: "Caja", permission: "cash.own" },
+  { key: "reportes", label: "Reportes", permission: "reports.read" },
+];
+
+export const CHANNELS = { 1: "Mostrador", 2: "Retira", 3: "Delivery" };
+const CHANNEL_BY_NAME = { counter: 1, takeaway: 2, delivery: 3 };
+const KITCHEN_BY_NAME = { new: 1, preparing: 2, ready: 3, done: 4 };
+
+const round2 = (value) => Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+export const channelCode = (value) => CHANNEL_BY_NAME[String(value).toLowerCase()] ?? Number(value);
+export const channelLabel = (value) => CHANNELS[channelCode(value)] ?? String(value ?? "");
+export const kitchenCode = (value) => KITCHEN_BY_NAME[String(value).toLowerCase()] ?? Number(value);
+
+/* ---------- Cálculos del cobro (el vuelto nunca se envía) ---------- */
+
+export function orderTotals({ items, discountPercent = 0, deliveryFee = 0 }) {
+  const subtotal = round2(items.reduce((sum, item) => sum + item.price * item.quantity, 0));
+  const percent = Math.min(100, Math.max(0, Number(discountPercent) || 0));
+  const discount = round2((subtotal * percent) / 100);
+  const fee = Math.max(0, Number(deliveryFee) || 0);
+  return { subtotal, discount, fee, total: round2(subtotal - discount + fee) };
+}
+
+// amounts: { Efectivo: 15000, QR: 9180 } con lo que entregó el cliente por medio.
+// El efectivo sólo cubre lo que falta tras los otros medios; el resto es vuelto.
+export function settlePayment(total, amounts) {
+  const entered = (method) => Math.max(0, Number(amounts[method]) || 0);
+  const nonCash = round2(PAYMENT_METHODS.filter((m) => m !== "Efectivo").reduce((sum, m) => sum + entered(m), 0));
+  const cashDue = Math.max(0, round2(total - nonCash));
+  const cashTendered = entered("Efectivo");
+  const cash = Math.min(cashTendered, cashDue);
+  const payments = PAYMENT_METHODS
+    .map((method) => ({ method, amount: method === "Efectivo" ? cash : entered(method) }))
+    .filter((payment) => payment.amount > 0);
+  const paid = round2(nonCash + cash);
+  return {
+    payments,
+    paid,
+    remaining: Math.max(0, round2(total - paid)),
+    change: round2(Math.max(0, cashTendered - cashDue)),
+    overpaid: nonCash > total,
+  };
+}
+
+/* ---------- Importador Fudo: columnas por encabezado ---------- */
+
+const headerKey = (value) => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\*/g, "").trim().toLowerCase();
+const text = (value) => String(value ?? "").trim();
+
+function columns(row) {
+  const byKey = new Map(Object.entries(row).map(([header, value]) => [headerKey(header), value]));
+  return (name) => byKey.get(headerKey(name)) ?? "";
+}
+
+export function parseMoney(value) {
+  if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
+  const clean = text(value).replace(/[^\d.,-]/g, "");
+  if (!clean) return null;
+  // "1.234,50" y "1.500" (puntos de miles) → 1234.50 y 1500; "1234.5" queda igual.
+  const thousands = clean.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(clean);
+  const number = Number(thousands ? clean.replace(/\./g, "").replace(",", ".") : clean);
+  return Number.isFinite(number) && number >= 0 ? number : null;
+}
+
+const UNITS = { kg: "kg", unid: "unidad", l: "l", "fl oz": "fl oz" };
+export const fudoUnit = (value) => UNITS[text(value).toLowerCase()] ?? text(value).toLowerCase();
+const isNo = (value) => ["no", "false", "0"].includes(headerKey(value));
+
+export function fudoAddress(get) {
+  const street = [get("Calle"), get("Número"), get("Piso")].map(text).filter(Boolean).join(" ");
+  return [street, text(get("Ciudad"))].filter(Boolean).join(", ");
+}
+
+// Cada parser devuelve { items, problems:[string] }; las filas con problema no entran en items.
+export function parseFudoProducts(rows) {
+  const items = [], problems = [];
+  rows.forEach((row, index) => {
+    const get = columns(row);
+    const name = text(get("Nombre"));
+    const category = [text(get("Categoría")), text(get("Sub-categoría"))].filter(Boolean).join(" · ");
+    const price = parseMoney(get("Precio"));
+    if (!name) problems.push(`Fila ${index + 2}: sin nombre.`);
+    else if (!category) problems.push(`${name}: sin categoría.`);
+    else if (price === null) problems.push(`${name}: sin precio válido.`);
+    else items.push({ name, category, price, sku: text(get("Código")), description: text(get("Descripción")), active: !isNo(get("Activo")) });
+  });
+  return { items, problems };
+}
+
+export function parseFudoIngredients(rows) {
+  const items = [], problems = [];
+  rows.forEach((row, index) => {
+    const get = columns(row);
+    const name = text(get("Nombre"));
+    const group = text(get("Categoría"));
+    const unit = fudoUnit(get("Unidad de medida"));
+    if (!name) problems.push(`Fila ${index + 2}: sin nombre.`);
+    else if (!group) problems.push(`${name}: sin categoría.`);
+    else if (!unit) problems.push(`${name}: sin unidad de medida.`);
+    else items.push({ name, group, unit });
+  });
+  return { items, problems };
+}
+
+export function parseFudoCustomers(rows) {
+  const items = [], problems = [];
+  rows.forEach((row, index) => {
+    const get = columns(row);
+    const name = text(get("Nombre"));
+    if (!name) { problems.push(`Fila ${index + 2}: cliente sin nombre.`); return; }
+    items.push({ name, phone: text(get("Teléfono")), email: text(get("Email")), address: fudoAddress(get) });
+  });
+  return { items, problems };
+}

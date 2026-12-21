@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { create } from "zustand";
 import { getPublicCompanyProfile, getTenantConfig, updateTenantConfig, uploadTenantLogo } from "../services/tenantConfig";
 import { getFallbackCompanyBySlug } from "../services/companies";
@@ -5,6 +6,7 @@ import { getFallbackCompanyBySlug } from "../services/companies";
 export const DEFAULT_FEATURES = Object.freeze({
   store: false,
   storeInternal: false,
+  gastronomy: false,
   realEstate: false,
   vehicles: false,
   interactiveMap: false,
@@ -64,6 +66,7 @@ function normalizeFeatures(config) {
     ...DEFAULT_FEATURES,
     storeInternal: Boolean(source.storeInternal ?? source.StoreInternal ?? false),
     store: Boolean(source.store ?? source.Store ?? source.shop ?? false),
+    gastronomy: Boolean(source.gastronomy ?? source.Gastronomy),
     realEstate: Boolean(source.realEstate ?? source.RealEstate ?? source.real_estate),
     vehicles: Boolean(source.vehicles ?? source.Vehicles),
     interactiveMap: Boolean(source.interactiveMap ?? source.InteractiveMap ?? source.map),
@@ -143,6 +146,18 @@ export const useTenantConfig = create((set, get) => ({
     }
   },
 
+  // El perfil público no expone `gastronomy`: se lee de la config autenticada, sólo desde pantallas de gestión.
+  gastronomyFor: null,
+  loadGastronomy: async () => {
+    const slug = get().config?.slug;
+    if (!slug || get().gastronomyFor === slug) return;
+    set({ gastronomyFor: slug });
+    try {
+      const gastronomy = normalizeFeatures(await getTenantConfig()).gastronomy;
+      if (get().config?.slug === slug) set((state) => ({ features: { ...state.features, gastronomy } }));
+    } catch { /* Sin lectura confiable el módulo queda apagado hasta recargar. */ }
+  },
+
   hasFeature: (feature) => Boolean(get().features[feature]),
 
   updateBranding: async (branding) => {
@@ -165,6 +180,15 @@ export const useTenantConfig = create((set, get) => ({
 
 export function useFeature(feature) {
   return useTenantConfig((state) => Boolean(state.features[feature]));
+}
+
+// null mientras se resuelve; sólo usar en pantallas con sesión iniciada.
+export function useGastronomyEnabled() {
+  const slug = useTenantConfig((state) => state.config?.slug);
+  const ready = useTenantConfig((state) => state.gastronomyFor === slug && Boolean(slug));
+  const enabled = useTenantConfig((state) => state.features.gastronomy);
+  useEffect(() => { useTenantConfig.getState().loadGastronomy(); }, [slug]);
+  return ready ? enabled : null;
 }
 
 export function useTenantBranding() {
