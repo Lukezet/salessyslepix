@@ -7,6 +7,7 @@ import ProductForm from "../../components/Admin/ProductForm";
 import SidePanel from "../../components/SidePanel";
 import ProductBulkImport from "../../components/Admin/ProductBulkImport";
 import { useTenantConfig } from "../../store/tenantConfig";
+import { moduleAssigned } from "../../services/componentModules";
 import ClientsPage from "./ClientsPage";
 import ClientCreatePage from "./ClientCreatePage";
 import CoordinatorSchedulePage from "./CoordinatorSchedulePage";
@@ -143,7 +144,7 @@ const filtered = useMemo(() => {
   return (
     <section className="admin-premium tenant-product"><div className="admin-shell space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-        <div className="flex-1"><h1 className="admin-title">Gestión de productos.</h1><p className="admin-subtitle mt-3">Inventario, variantes y precios con una vista clara para operar rápido.</p></div>
+        <div className="flex-1"><h1 className="admin-title">Gestión de productos</h1><p className="admin-subtitle mt-3">Inventario, variantes y precios con una vista clara para operar rápido.</p></div>
         <div className="flex flex-wrap items-center gap-2">
           {hasPermission(session, "inventory.read") && <Link to="?section=ingredients" className="admin-secondary px-3 py-3">Insumos</Link>}
           <button className="admin-secondary px-3 py-3" onClick={() => setShowIncrease(true)}>Aumentos</button>
@@ -406,9 +407,10 @@ function PanelOverview() {
   const canOrders = hasPermission(session, "orders.read");
   const { clientSlug } = useParams();
   const realEstate = useTenantConfig(s => s.isLoaded && s.features.realEstate);
+  const appointments = useTenantConfig(s => s.isLoaded && moduleAssigned(s.features, "realEstateAppointments", "realEstate"));
   return <section className="admin-premium min-h-full"><div className="admin-shell space-y-6">
     <div>
-      <h1 className="admin-title">Panel de administración.</h1>
+      <h1 className="admin-title">Panel de administración</h1>
       <p className="admin-subtitle mt-3">Elegí qué parte de tu operación querés gestionar.</p>
     </div>
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -419,7 +421,7 @@ function PanelOverview() {
         <p className="mt-2 text-sm text-slate-300">Catálogo, variantes, stock y aumentos de precios.</p>
         <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Gestionar productos →</span>
       </Link>}
-      {realEstate && session.roles.some(role => ["Admin", "PlatformAdmin", "RealEstateCoordinator"].includes(role)) && <Link to="?section=coordination" className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
+      {realEstate && appointments && session.roles.some(role => ["Admin", "PlatformAdmin", "RealEstateCoordinator"].includes(role)) && <Link to="?section=coordination" className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
         <h2 className="text-lg font-bold text-white">Coordinación</h2>
         <p className="mt-2 text-sm text-slate-300">Disponibilidad de asesores, visitas y agenda semanal.</p>
         <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Abrir coordinación →</span>

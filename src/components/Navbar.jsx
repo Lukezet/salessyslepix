@@ -21,7 +21,7 @@ import ForcePasswordChangeModal from "./auth/ForcePasswordChangeModal";
 import DolarRefreshModal from "./DolarRefreshModal";
 import AgentScheduleDialog from "./realestate/AgentScheduleDialog";
 import { isVisitorPreview as getVisitorPreviewMode } from "../utils/visitorPreview";
-import { MODULES, independentBlockEnabled } from "../services/componentModules";
+import { MODULES, independentBlockEnabled, moduleAssigned } from "../services/componentModules";
 import { hasPermission, COMPANY_ROLES } from "../services/permissions";
 
 export default function Navbar() {
@@ -141,7 +141,7 @@ export default function Navbar() {
   const storeInternal = useTenantConfig((s) => s.features.storeInternal);
   const featureStoreEnabled = useTenantConfig((s) => s.features.store);
   const realEstateEnabled = useTenantConfig((s) => s.features.realEstate);
-  const appointmentsEnabled = useTenantConfig((s) => s.features.appointments);
+  const appointmentsEnabled = useTenantConfig((s) => moduleAssigned(s.features, "realEstateAppointments", "realEstate"));
   const componentSettings = useTenantConfig((s) => s.features.components);
   const storeEnabled =
     !isPublicClientPortal ||
@@ -157,6 +157,7 @@ export default function Navbar() {
   const showCoordinatorNavigation =
     !isPlatformAdmin &&
     realEstateEnabled &&
+    appointmentsEnabled &&
     isAuth &&
     roles?.some((role) =>
       ["RealEstateCoordinator", "Admin", "PlatformAdmin"].includes(role),
