@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from "react";
 import { useParams } from "react-router-dom";
+import { railAccent } from "../../services/railAccent";
 import { useTenantBranding, useTenantConfig } from "../../store/tenantConfig";
 
 const CSS_VARIABLES = {
@@ -45,6 +46,7 @@ export default function TenantBranding() {
     Object.entries(CSS_VARIABLES).forEach(([key, variable]) => {
       root.style.setProperty(variable, theme[key]);
     });
+    root.style.setProperty("--tenant-rail-accent", railAccent(theme.primary, theme.footer, theme.primaryHover));
     root.style.setProperty("--tenant-logo-url", logoUrl ? `url("${logoUrl}")` : "none");
     const href = faviconHref(logoUrl, isPublicPortal);
     const favicon = document.querySelector("#app-favicon") ?? document.querySelector("link[rel~='icon']");
