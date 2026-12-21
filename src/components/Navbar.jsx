@@ -537,7 +537,7 @@ export default function Navbar() {
         }
       >
         <div
-          className={`${isPlatformAdmin ? "admin-navbar" : "tenant-header"} pl-2 flex flex-col`}
+          className={`${isPlatformAdmin ? "admin-navbar" : "tenant-header"} pl-2 pb-3 flex flex-col`}
         >
           {/* Buscador (mobile) */}
           {!isPlatformAdmin && (
