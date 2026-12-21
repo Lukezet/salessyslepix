@@ -403,6 +403,8 @@ function PanelOverview() {
   const canCatalog = hasPermission(session, "catalog.manage");
   const canInventory = hasPermission(session, "inventory.read");
   const canUsers = hasPermission(session, "users.manage");
+  const canOrders = hasPermission(session, "orders.read");
+  const { clientSlug } = useParams();
   const realEstate = useTenantConfig(s => s.isLoaded && s.features.realEstate);
   return <section className="admin-premium min-h-full"><div className="admin-shell space-y-6">
     <div>
@@ -422,10 +424,11 @@ function PanelOverview() {
         <p className="mt-2 text-sm text-slate-300">Disponibilidad de asesores, visitas y agenda semanal.</p>
         <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Abrir coordinación →</span>
       </Link>}
-      <div className="admin-glass rounded-2xl p-6">
-        <h2 className="text-lg font-bold text-white">Operación</h2>
-        <p className="mt-2 text-sm text-slate-300">Usá la navegación superior para acceder a Ventas, Inicio y los módulos habilitados.</p>
-      </div>
+      {storeEnabled && canOrders && <Link to={clientSlug ? `/${clientSlug}/ordersDashboard` : "/ordersDashboard"} className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
+        <h2 className="text-lg font-bold text-white">Ventas</h2>
+        <p className="mt-2 text-sm text-slate-300">Pedidos recibidos, estados y seguimiento de entregas.</p>
+        <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Ver ventas →</span>
+      </Link>}
     </div>
   </div></section>;
 }
