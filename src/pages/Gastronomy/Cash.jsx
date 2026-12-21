@@ -89,7 +89,7 @@ export default function Cash() {
             <tbody>{methods.map((method) => { const diff = countedNumbers[method] - (expected[method] ?? 0); return <tr key={method}>
               <th scope="row" className="py-1 text-left font-normal">{method}</th><td>{formatPrice(expected[method] ?? 0)}</td>
               <td><input type="number" min="0" step="0.01" inputMode="decimal" aria-label={`Contado en ${method}`} className="inputRan gx-touch w-28" value={counted[method] ?? ""} onChange={(e) => setCounted({ ...counted, [method]: e.target.value })} /></td>
-              <td className={`text-right ${diffClass(diff)}`}>{formatPrice(diff)}</td></tr>; })}</tbody></table>
+              <td className={`text-right ${counted[method] ? diffClass(diff) : ""}`}>{counted[method] ? formatPrice(diff) : "—"}</td></tr>; })}</tbody></table>
           <label className="block text-sm font-semibold">Nota del cierre (opcional)<input className="inputRan gx-touch mt-1 w-full" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label>
           <button type="button" className="gx-cta w-full" disabled={busy} onClick={() => setConfirming(true)}>Cerrar caja</button>
         </section>

@@ -127,7 +127,7 @@ export default function Counter() {
   const noCash = cash === null;
   const ticket = <div className="gx-ticket admin-glass rounded-2xl p-4 space-y-3" data-open={sheetOpen} role="region" aria-label="Ticket">
     <div className="flex items-center justify-between"><h2 className="text-lg font-bold">Ticket</h2>
-      <button type="button" className="admin-secondary gx-touch px-3 lg:hidden" onClick={() => setSheetOpen(false)}>Cerrar</button></div>
+      <span className="lg:hidden"><button type="button" className="admin-secondary gx-touch px-3" onClick={() => setSheetOpen(false)}>Cerrar</button></span></div>
     <div role="group" aria-label="Tipo de pedido" className="grid grid-cols-3 gap-2">
       {Object.entries(CHANNELS).map(([code, label]) => <button key={code} type="button" className="gx-chip" aria-pressed={channel === Number(code)} onClick={() => setChannel(Number(code))}>{label}</button>)}
     </div>

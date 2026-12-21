@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as XLSX from "xlsx";
 import { channelLabel, getSalesReport } from "../../services/gastronomy";
 import { formatPrice } from "../../utils/format";
@@ -14,7 +14,7 @@ export default function Reports() {
   const [error, setError] = useState("");
 
   const load = async (event) => {
-    event.preventDefault();
+    event?.preventDefault();
     const start = new Date(`${from}T00:00:00`), end = new Date(`${to}T23:59:59.999`);
     if (!from || !to || start > end) { setError("Elegí un rango de fechas válido."); return; }
     if ((end - start) / 86400000 > 366) { setError("El rango máximo es de 366 días."); return; }
@@ -23,6 +23,9 @@ export default function Reports() {
     catch (cause) { setError(cause.message || "No se pudo generar el reporte."); }
     finally { setLoading(false); }
   };
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- carga inicial de la última semana, una sola vez
+  useEffect(() => { load(); }, []);
 
   const exportExcel = () => {
     const book = XLSX.utils.book_new();
