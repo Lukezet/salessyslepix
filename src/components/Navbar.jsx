@@ -134,7 +134,6 @@ export default function Navbar() {
   const canOrders = hasPermission(session, "orders.read");
   const canProducts = hasPermission(session, "catalog.manage");
   const canInventory = hasPermission(session, "inventory.read");
-  const canUsers = hasPermission(session, "users.manage");
   const companyPanelHref = clientSlug ? `/${clientSlug}/admin?section=panel` : "/admin?section=panel";
   const configuredTenant = useTenantConfig((s) => s.config);
   const tenantIsLoaded = useTenantConfig((s) => s.isLoaded);
@@ -387,7 +386,7 @@ export default function Navbar() {
             <span
               className={
                 "absolute left-0 top-0 h-[2px] w-6 bg-current transition-transform duration-300 " +
-                (open ? "translate-y-[6px] rotate-45" : "")
+                (open ? "translate-y-[7px] rotate-45" : "")
               }
             />
             <span
@@ -399,7 +398,7 @@ export default function Navbar() {
             <span
               className={
                 "absolute left-0 bottom-0 h-[2px] w-6 bg-current transition-transform duration-300 " +
-                (open ? "-translate-y-[6px] -rotate-45" : "")
+                (open ? "-translate-y-[7px] -rotate-45" : "")
               }
             />
           </span>
@@ -446,7 +445,6 @@ export default function Navbar() {
             </NavLink>
           )}
           {canManage && <NavLink to={companyPanelHref} className="transition active:scale-95">Gestión</NavLink>}
-          {canUsers && !isPlatformAdmin && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=users` : companyPanelHref} className="transition active:scale-95">Usuarios</NavLink>}
           {canManage && storeEnabled && (
             <>
               {canOrders && <NavLink data-tour="portal-orders" to={ordersHref} className="transition active:scale-95">
@@ -456,7 +454,7 @@ export default function Navbar() {
               {canProducts && <NavLink data-tour="portal-products" to={productsHref} className="transition active:scale-95">
                 Productos
               </NavLink>}
-              {canInventory && !canProducts && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"}>Inventario</NavLink>}
+              {canInventory && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"} className="transition active:scale-95">Stock</NavLink>}
             </>
           )}
 
@@ -627,7 +625,6 @@ export default function Navbar() {
             </NavLink>
           )}
           {canManage && <NavLink to={companyPanelHref} className="p-2" onClick={() => setOpen(false)}>Gestión</NavLink>}
-          {canUsers && !isPlatformAdmin && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=users` : companyPanelHref} className="p-2" onClick={() => setOpen(false)}>Usuarios</NavLink>}
           {canManage && storeEnabled && (
             <>
               {canProducts && <NavLink
@@ -644,7 +641,7 @@ export default function Navbar() {
               >
                 Ventas
               </NavLink>}
-              {canInventory && !canProducts && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"} className="p-2" onClick={() => setOpen(false)}>Inventario</NavLink>}
+              {canInventory && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"} className="p-2" onClick={() => setOpen(false)}>Stock</NavLink>}
             </>
           )}
 
