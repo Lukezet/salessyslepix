@@ -6,8 +6,8 @@ import { GASTRONOMY_TABS } from "../../services/gastronomyRules";
 
 // Visible sólo con el módulo activo en la empresa ya cargada y algún permiso de sus pantallas.
 function useGastronomyAccess(slug) {
-  const enabled = useGastronomyEnabled();
   const session = useAuth((state) => state);
+  const enabled = useGastronomyEnabled(session.isAuthenticated);
   const allowed = GASTRONOMY_TABS.some((tab) => hasPermission(session, tab.permission));
   return enabled && allowed && Boolean(slug) ? `/${slug}/gastronomia` : null;
 }

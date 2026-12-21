@@ -10,9 +10,9 @@ import "./gastronomy.css";
 export default function GastronomyLayout() {
   const { clientSlug } = useParams();
   const { pathname } = useLocation();
-  const enabled = useGastronomyEnabled();
-  const company = useTenantConfig((state) => state.config?.name ?? "");
   const session = useAuth((state) => state);
+  const enabled = useGastronomyEnabled(session.isAuthenticated);
+  const company = useTenantConfig((state) => state.config?.name ?? "");
   const [job, setJob] = useState(null);
   const print = useCallback((kind, data) => setJob({ kind, data }), []);
   useEffect(() => { if (job) window.print(); }, [job]);

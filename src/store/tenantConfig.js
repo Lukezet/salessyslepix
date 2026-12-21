@@ -155,7 +155,10 @@ export const useTenantConfig = create((set, get) => ({
     try {
       const gastronomy = normalizeFeatures(await getTenantConfig()).gastronomy;
       if (get().config?.slug === slug) set((state) => ({ features: { ...state.features, gastronomy } }));
-    } catch { /* Sin lectura confiable el módulo queda apagado hasta recargar. */ }
+    } catch {
+      // Sin lectura confiable (p. ej. 401 antes de iniciar sesión) se permite reintentar.
+      if (get().gastronomyFor === slug) set({ gastronomyFor: null });
+    }
   },
 
   hasFeature: (feature) => Boolean(get().features[feature]),
@@ -183,7 +186,7 @@ export function useFeature(feature) {
 }
 
 // null mientras se resuelve; sólo usar en pantallas con sesión iniciada.
-export function useGastronomyEnabled(active = true) {
+export function useGastronomyEnabled(active) {
   const slug = useTenantConfig((state) => state.config?.slug);
   const ready = useTenantConfig((state) => state.gastronomyFor === slug && Boolean(slug));
   const enabled = useTenantConfig((state) => state.features.gastronomy);

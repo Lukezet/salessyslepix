@@ -21,7 +21,7 @@ function split(items, existingNames) {
 }
 
 export default function FudoImport({ onImported }) {
-  const enabled = useGastronomyEnabled();
+  const enabled = useGastronomyEnabled(true); // Panel de gestión: siempre con sesión.
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [rows, setRows] = useState({});
