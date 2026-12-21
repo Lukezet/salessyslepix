@@ -188,10 +188,10 @@ export default function Navbar() {
 
   return (
     <header data-app-navbar
-      className={`${isPlatformAdmin ? "admin-navbar" : "tenant-header"} sticky top-0 z-[1000] rounded-b-xl sm:rounded-br-full`}
+      className={`${isPlatformAdmin ? "admin-navbar" : "tenant-header"} sticky top-0 z-[1000] rounded-b-xl`}
     >
       <div
-        className={`relative h-14 min-w-0 items-center gap-2 ${isPlatformAdmin ? "flex w-full justify-between px-4 sm:px-12" : isPublicClientPortal ? "flex px-3 xl:mr-12 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : "flex px-3 xl:mr-12"}`}
+        className={`relative h-14 min-w-0 items-center gap-2 ${isPlatformAdmin ? "flex w-full justify-between px-4 sm:px-12" : isPublicClientPortal ? "flex px-3 xl:mr-12 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)]" : "flex px-3 xl:mr-12"}`}
       >
         {isPlatformAdmin && (
           <Link
@@ -362,7 +362,7 @@ export default function Navbar() {
                   d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
                 />
               </svg>
-              <span className="absolute bottom-0 right-0 grid h-5 min-w-5 translate-x-1/4 translate-y-1/2 place-items-center rounded-full bg-green-900 px-1 text-[11px] font-semibold leading-none text-white">
+              <span className="absolute -right-2 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-green-900 px-1 text-[11px] font-semibold leading-none text-white">
                 {total}
               </span>
             </span>
@@ -386,19 +386,19 @@ export default function Navbar() {
           <span className="relative block w-6 h-4 cursor-pointer">
             <span
               className={
-                "absolute left-0 top-0 h-[2px] w-6 bg-black transition-transform duration-300 " +
+                "absolute left-0 top-0 h-[2px] w-6 bg-current transition-transform duration-300 " +
                 (open ? "translate-y-[6px] rotate-45" : "")
               }
             />
             <span
               className={
-                "absolute left-0 top-1/2 -translate-y-1/2 h-[2px] w-6 bg-black transition-all duration-300 " +
+                "absolute left-0 top-1/2 -translate-y-1/2 h-[2px] w-6 bg-current transition-all duration-300 " +
                 (open ? "opacity-0" : "opacity-100")
               }
             />
             <span
               className={
-                "absolute left-0 bottom-0 h-[2px] w-6 bg-black transition-transform duration-300 " +
+                "absolute left-0 bottom-0 h-[2px] w-6 bg-current transition-transform duration-300 " +
                 (open ? "-translate-y-[6px] -rotate-45" : "")
               }
             />
@@ -480,7 +480,7 @@ export default function Navbar() {
                     d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
                   />
                 </svg>
-                <span className="absolute bottom-0 right-0 grid h-5 min-w-5 translate-x-1/4 translate-y-1/2 place-items-center rounded-full bg-green-900 px-1 text-[11px] font-semibold leading-none text-white">
+                <span className="absolute -right-2 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-green-900 px-1 text-[11px] font-semibold leading-none text-white">
                   {total}
                 </span>
               </span>

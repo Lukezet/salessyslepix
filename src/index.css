@@ -105,14 +105,14 @@
   align-items: center;
   position: relative;
   min-height: 0;
-  padding: 0 1.15rem;
+  padding: 0 .6rem;
   transition: opacity .15s ease, background .15s ease;
 }
-.tenant-nav > * + * { margin-left: 1.3rem; }
+.tenant-nav > * + * { margin-left: .8rem; }
 .tenant-nav > * + *::before {
   content: "";
   position: absolute;
-  left: -.65rem;
+  left: -.4rem;
   top: .45rem;
   bottom: .45rem;
   width: 1px;
@@ -121,7 +121,7 @@
 /* El botón de cuenta es más bajo para quedar dentro de la barra. Su divisor
    conserva la altura de los enlaces que ocupan todo el navbar. */
 .tenant-nav > .tenant-account-action::before {
-  left: -.85rem;
+  left: -.5rem;
   top: -1px;
   bottom: -1px;
 }

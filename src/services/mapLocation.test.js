@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import provinces from "./argentinaProvinces.json" with { type: "json" };
-import { resolveInitialMapLocation } from "./mapLocation.js";
+import { markerBounds, resolveInitialMapLocation } from "./mapLocation.js";
 
 test("cada provincia registrada tiene una vista local sin navegador ni red", () => {
   assert.equal(provinces.length, 24);
@@ -41,4 +41,11 @@ test("una provincia desconocida usa Argentina y no conserva otra empresa", () =>
     assert.equal(view.zoom, 4);
   }
   assert.equal(resolveInitialMapLocation("Mendoza").region, "Mendoza");
+});
+
+test("los límites de marcadores ignoran coordenadas inválidas", () => {
+  assert.equal(markerBounds([]), null);
+  assert.equal(markerBounds([{ latitude: 0, longitude: 0 }, { latitude: null, longitude: null }, { latitude: "x", longitude: 1 }]), null);
+  assert.deepEqual(markerBounds([{ latitude: "-31.5", longitude: "-68.5" }, { latitude: 0, longitude: 0 }, { latitude: -31.5, longitude: -68.5 }]), [[-31.5, -68.5], [-31.5, -68.5]]);
+  assert.deepEqual(markerBounds([{ latitude: -31, longitude: -68 }, { latitude: -32, longitude: -67 }]), [[-32, -68], [-31, -67]]);
 });
