@@ -9,6 +9,7 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
+import { LogOut } from "lucide-react";
 import { useCart } from "../store/cart";
 import { useAuth } from "../store/auth";
 import { useUsdRate } from "../store/usdRate";
@@ -564,7 +565,7 @@ export default function Navbar() {
           {hasPlatformAdminRole && !isPlatformAdmin && (
             <NavLink
               to={panelHref}
-              className="hover:bg-white rounded-l-full p-2"
+              className="mobile-nav-item"
               onClick={() => setOpen(false)}
             >
               Panel
@@ -573,7 +574,7 @@ export default function Navbar() {
           {!isPlatformAdmin && (
             <NavLink
               to={homeHref}
-              className="hover:bg-white rounded-l-full p-2"
+              className="mobile-nav-item"
               onClick={goHome}
             >
               Inicio
@@ -582,7 +583,7 @@ export default function Navbar() {
           {showCoordinatorNavigation && (
             <NavLink
               data-tour="portal-coordinator" to={coordinatorHref}
-              className="hover:bg-white rounded-l-full p-2"
+              className="mobile-nav-item"
               onClick={() => setOpen(false)}
             >
               Coordinar
@@ -591,7 +592,7 @@ export default function Navbar() {
           {showAgentSchedule && (
             <button
               type="button"
-              className="hover:bg-white rounded-l-full p-2 text-left"
+              className="mobile-nav-item text-left"
               data-tour="portal-agent-schedule" onClick={() => { setOpen(false); setAgentScheduleOpen(true); }}
             >
               Coordinar
@@ -600,7 +601,7 @@ export default function Navbar() {
           {showStoreNavigation && (
             <NavLink
               data-tour="portal-cart" to={cartHref}
-              className="hover:bg-white rounded-l-full p-2"
+              className="mobile-nav-item"
               onClick={() => setOpen(false)}
             >
               Carrito ({total})
@@ -609,7 +610,7 @@ export default function Navbar() {
           {isPlatformAdmin && (
             <NavLink
               to="/admin?section=clients"
-              className="hover:bg-white rounded-l-full p-2"
+              className="mobile-nav-item"
               onClick={() => setOpen(false)}
             >
               Clientes
@@ -618,30 +619,30 @@ export default function Navbar() {
           {isPlatformAdmin && (
             <NavLink
               to="/admin?section=modules"
-              className="hover:bg-white rounded-l-full p-2"
+              className="mobile-nav-item"
               onClick={() => setOpen(false)}
             >
               Módulos
             </NavLink>
           )}
-          {canManage && <NavLink to={companyPanelHref} className="p-2" onClick={() => setOpen(false)}>Gestión</NavLink>}
+          {canManage && <NavLink to={companyPanelHref} className="mobile-nav-item" onClick={() => setOpen(false)}>Gestión</NavLink>}
           {canManage && storeEnabled && (
             <>
               {canProducts && <NavLink
                 data-tour="portal-products" to={productsHref}
-                className="hover:bg-white rounded-l-full p-2"
+                className="mobile-nav-item"
                 onClick={() => setOpen(false)}
               >
                 Productos
               </NavLink>}
               {canOrders && <NavLink
                 data-tour="portal-orders" to={ordersHref}
-                className="hover:bg-white rounded-l-full p-2 mb-2"
+                className="mobile-nav-item"
                 onClick={() => setOpen(false)}
               >
                 Ventas
               </NavLink>}
-              {canInventory && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"} className="p-2" onClick={() => setOpen(false)}>Stock</NavLink>}
+              {canInventory && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"} className="mobile-nav-item" onClick={() => setOpen(false)}>Stock</NavLink>}
             </>
           )}
 
@@ -655,9 +656,9 @@ export default function Navbar() {
               }}
               disabled={isVisitorPreview}
               aria-disabled={isVisitorPreview}
-              className={`text-left rounded-l-full p-2 mb-2 ${isVisitorPreview ? "cursor-not-allowed opacity-60" : "hover:bg-white"}`}
+              className={`mobile-nav-item text-left ${isVisitorPreview ? "cursor-not-allowed opacity-60" : ""}`}
             >
-              Login
+              Iniciar sesión
             </button>
           ) : (
             <button
@@ -665,14 +666,10 @@ export default function Navbar() {
                 logout();
                 setOpen(false);
               }}
-              className="text-left flex items-center hover:bg-white rounded-l-full p-2 mb-2"
+              className="mobile-nav-item text-left flex items-center"
             >
               Salir ({userName}){" "}
-              <img
-                src={userOut}
-                alt=""
-                className=" ml-2 w-5 h-5 hover:scale-110 transition active:scale-90"
-              />
+              <LogOut className="ml-2 h-5 w-5" aria-hidden="true" />
             </button>
           )}
         </div>
