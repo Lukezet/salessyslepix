@@ -326,7 +326,7 @@ const closeProductPanel = () => { setProdOpen(false); };
           <p className="text-sm text-gray-500">Listado, KPIs y resumen por estado</p>
         </div>
         <div className="flex gap-2">
-          <button onClick={loadSummary} className="px-3 py-2 rounded-xl border-2 border-amber-400 text-sm hover:bg-gray-50">
+          <button onClick={loadSummary} className="px-3 py-2 rounded-xl border-2 border-[var(--tenant-color-primary)] text-sm hover:bg-gray-50">
             Refrescar resumen
           </button>
         </div>
@@ -351,7 +351,7 @@ const closeProductPanel = () => { setProdOpen(false); };
           }}
           className="border rounded-2xl px-3 py-2 inputRan"
         >
-          <option className="border rounded-lg shadow bg-amber-200" value="">Todos los estados</option>
+          <option className="border rounded-lg shadow" value="">Todos los estados</option>
           <option value="Pending">Pendiente</option>
           <option value="Approved">Aprobado</option>
           <option value="Delivered">Entregado</option>
@@ -382,7 +382,7 @@ const closeProductPanel = () => { setProdOpen(false); };
       </div>
 
       {/* Resumen por estado (lista simple, sin librerías) */}
-      {canReport && <div className="rounded-2xl  shadow-lg p-4 space-y-3 ring-2 ring-amber-300 border-4 border-white  bg-neutral-100">
+      {canReport && <div className="rounded-2xl  shadow-lg p-4 space-y-3 ring-2 ring-[var(--tenant-color-primary)] border-4 border-white  bg-neutral-100">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <h2 className="font-semibold">Resumen por estado (rango)</h2>
           <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2">
@@ -504,7 +504,7 @@ const closeProductPanel = () => { setProdOpen(false); };
       {/* Drawer: detalle */}
 {selected && (
   <SidePanel label={`Detalle del pedido ${selected.id}`} onClose={() => { setSelected(null); setEditMode(false); setEditModel(null); }}>
-    <div className="absolute right-0 top-0 h-full w-11/12 sm:w-[620px] bg-white rounded-bl-4xl border-l-4 border-amber-400 rounded-l-4xl shadow-xl p-5 overflow-y-auto overscroll-contain">
+    <div className="absolute right-0 top-0 h-full w-11/12 sm:w-[620px] bg-white rounded-bl-4xl border-l-4 border-[var(--tenant-color-primary)] rounded-l-4xl shadow-xl p-5 overflow-y-auto overscroll-contain">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 className="text-lg font-semibold">Orden #{selected.id}</h3>
@@ -609,7 +609,7 @@ const closeProductPanel = () => { setProdOpen(false); };
             </div>
             <label className="mt-2  block">
               <span className="text-gray-500 text-xs">cotizacion personalizada</span>
-              <MoneyInput step="0.01" className="ml-2 border-2 border-amber-500 w-24 rounded-lg bg-amber-50" value={editModel.exchangeRateOverride} onValueChange={value => setEditModel(m => ({...m, exchangeRateOverride: value}))} />
+              <MoneyInput step="0.01" className="ml-2 border-2 border-[var(--tenant-color-primary)] w-24 rounded-lg bg-white" value={editModel.exchangeRateOverride} onValueChange={value => setEditModel(m => ({...m, exchangeRateOverride: value}))} />
             </label>
           </div>}
          
@@ -622,9 +622,9 @@ const closeProductPanel = () => { setProdOpen(false); };
           <div className="mt-6">
             <h4 className="font-semibold mb-2">Detalle</h4>
             {selected.details?.some(d => d.historicalDataIncomplete) && <p role="status" className="mb-3 rounded-xl bg-amber-100 p-3 text-sm text-amber-900">Esta venta tiene datos históricos incompletos de antes de guardar snapshots. Los datos faltantes no se reconstruyen desde el catálogo actual.</p>}
-            <div className="rounded-2xl border-3 border-yellow-400 shadow-lg  shadow-neutral-400 overflow-x-auto">
+            <div className="rounded-2xl border-3 border-[var(--tenant-color-primary)] shadow-lg  shadow-neutral-400 overflow-x-auto">
               <table className="min-w-full text-sm">
-                <thead className="bg-neutral-800 border-y-2 border-amber-400  text-white text-left">
+                <thead className="bg-neutral-800 border-y-2 border-[var(--tenant-color-primary)]  text-white text-left">
                   <tr>
                     <Th>Producto</Th>
                     <Th>Marca</Th>
@@ -654,7 +654,7 @@ const closeProductPanel = () => { setProdOpen(false); };
       <h4 className="font-semibold mb-2">Detalle (editable)</h4>
       <div className="rounded-2xl shadow-lg  shadow-neutral-400 overflow-x-auto">
         <table className="text-sm w-max min-w-[900px] bg-white shadow-lg">
-          <thead className="bg-neutral-800 border-y-2 border-amber-400  text-white text-left whitespace-nowrap">
+          <thead className="bg-neutral-800 border-y-2 border-[var(--tenant-color-primary)]  text-white text-left whitespace-nowrap">
             <tr>
               <Th>Producto</Th>
               <Th>Marca</Th>
@@ -759,7 +759,7 @@ const closeProductPanel = () => { setProdOpen(false); };
                   {(prodResults ?? []).map((p) => {
                     const firstImg = displayMedia(p.thumbnailUrl);
                     return (
-                      <div key={p.id} className="rounded-xl border-2 border-amber-400 bg-white overflow-hidden hover:shadow transition">
+                      <div key={p.id} className="rounded-xl border-2 border-[var(--tenant-color-primary)] bg-white overflow-hidden hover:shadow transition">
                         <div className="flex gap-3 p-3">
                           <div className="w-16 h-16 rounded-lg bg-gray-100 overflow-hidden shrink-0">
                             {firstImg ? (
@@ -776,7 +776,7 @@ const closeProductPanel = () => { setProdOpen(false); };
                           </div>
                         </div>
 
-                        <div className="border-t-2 rounded-t-xl border-amber-400  bg-neutral-100 p-2">
+                        <div className="border-t-2 rounded-t-xl border-[var(--tenant-color-primary)]  bg-neutral-100 p-2">
                           {(!p.variants || p.variants.length === 0) && (
                             <p className="text-xs text-gray-500 px-2 py-1">Sin variantes disponibles</p>
                           )}
@@ -831,7 +831,7 @@ const closeProductPanel = () => { setProdOpen(false); };
             {["Pending", "Approved", "Delivered", "Cancelled"].map((st) => (
               <button
                 key={st}
-                className={`px-3 py-1.5 rounded-xl border text-xs ${stateBg[st]} ${st === selected.state ? " panel-customLight-lite !bg-yellow-500" : "cursor-pointer"}`}
+                className={`px-3 py-1.5 rounded-xl border text-xs ${stateBg[st]} ${st === selected.state ? " panel-customLight-lite !bg-[var(--tenant-color-primary)] !text-[var(--tenant-color-on-primary)]" : "cursor-pointer"}`}
                 onClick={() => onChangeState(selected, st)}
               >
                 {orderStateLabel(st)}

@@ -31,16 +31,16 @@
   @apply bg-red-300 hover:bg-rose-200 cursor-pointer border-rose-400 rounded-xl border-3 active:scale-95 text-neutral-800 hover:shadow-lg transition duration-150 ease-out;
 }
 .panel-custom {
-  @apply  bg-neutral-800 hover:bg-neutral-700 cursor-pointer border-yellow-500 rounded-2xl border-3 active:scale-95 text-white hover:shadow-lg transition duration-150 ease-out;
+  @apply  bg-neutral-800 hover:bg-neutral-700 cursor-pointer border-[var(--tenant-color-primary)] rounded-2xl border-3 active:scale-95 text-white hover:shadow-lg transition duration-150 ease-out;
 }
 .panel-custom-lite {
-  @apply  bg-neutral-800  border-yellow-500 rounded-2xl border-3  text-white hover:shadow-lg transition duration-150 ease-out;
+  @apply  bg-neutral-800  border-[var(--tenant-color-primary)] rounded-2xl border-3  text-white hover:shadow-lg transition duration-150 ease-out;
 }
 .panel-customLight {
-  @apply  bg-neutral-200 hover:bg-white cursor-pointer border-yellow-500 rounded-2xl border-3 active:scale-95 text-neutral-900 hover:shadow-lg transition duration-150 ease-out;
+  @apply  bg-neutral-200 hover:bg-white cursor-pointer border-[var(--tenant-color-primary)] rounded-2xl border-3 active:scale-95 text-neutral-900 hover:shadow-lg transition duration-150 ease-out;
 }
 .panel-customLight-lite {
-  @apply  bg-white border-yellow-500 rounded-2xl border-3  text-neutral-900 hover:shadow-lg transition duration-150 ease-out;
+  @apply  bg-white border-[var(--tenant-color-primary)] rounded-2xl border-3  text-neutral-900 hover:shadow-lg transition duration-150 ease-out;
 }
 
 .inputRan {
@@ -290,13 +290,15 @@
 .tenant-coordination .admin-chip { border-color: rgba(15, 23, 42, .18); background: #f8fafc; color: #334155; }
 
 /* Productos comparte la superficie del portal del cliente, igual que Inicio. */
-.tenant-product.admin-premium {
+.tenant-product.admin-premium,
+.tenant-product .admin-premium {
   --admin-ink: #0f172a;
   --admin-muted: #475569;
   --admin-line: rgba(15, 23, 42, .14);
   --admin-panel: #ffffff;
 }
-.tenant-product.admin-premium::before { background: var(--tenant-color-surface, #ffffff); }
+.tenant-product.admin-premium::before,
+.tenant-product .admin-premium::before { background: var(--tenant-color-surface, #ffffff); }
 .tenant-product .admin-title { color: #0f172a; }
 .tenant-product .admin-glass { box-shadow: 0 10px 30px rgba(15, 23, 42, .06); }
 .tenant-product .admin-primary,
@@ -311,9 +313,23 @@
   background: color-mix(in srgb, var(--tenant-color-primary, #0f172a) 8%, #ffffff);
   color: #0f172a;
 }
+.tenant-product .inputRan { border-color: rgba(15, 23, 42, .24); }
+.tenant-product .admin-card { background: #ffffff; box-shadow: 0 10px 30px rgba(15, 23, 42, .06); }
+.tenant-product .admin-chip { border-color: rgba(15, 23, 42, .18); background: #f8fafc; color: #334155; }
 .tenant-product table { color: #0f172a; }
 .tenant-product table thead { color: #475569; background: #f8fafc; }
 .tenant-product table tbody tr:hover { background: #f8fafc !important; }
+
+/* Gestión dentro de un cliente (AdminPage con clientSlug): las pantallas escritas
+   para la consola oscura se reasignan a tonos legibles sobre la superficie de la marca. */
+.tenant-admin .text-white { color: var(--admin-ink); }
+.tenant-admin :is(.text-slate-300, .text-slate-400) { color: var(--admin-muted); }
+.tenant-admin :is(.text-sky-200, .text-cyan-100, .text-cyan-200) { color: #0e7490; }
+.tenant-admin :is(.text-amber-100, .text-amber-200) { color: #92400e; }
+.tenant-admin :is(.text-red-100, .text-red-200) { color: #b91c1c; }
+.tenant-admin .text-emerald-200 { color: #047857; }
+.tenant-admin :is(.bg-slate-900, .bg-slate-950, .bg-slate-950\/40) { background-color: #ffffff; }
+.tenant-admin :is(.border-slate-600, .border-slate-700, .border-white\/10, .border-white\/15) { border-color: var(--admin-line); }
 
 /* Sales keep their status color across every cell, including on hover. */
 .order-whatsapp-actions .order-whatsapp-action {

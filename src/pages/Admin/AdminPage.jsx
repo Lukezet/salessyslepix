@@ -1,6 +1,6 @@
 // src/admin/AdminPage.jsx
 import { useCallback, useEffect, useMemo, useState,Fragment, } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { getProductsPaginated, deleteProduct, setProductVariantDisabled } from "../../services/catalog";
 import PriceIncreasePanel from "../../components/Admin/PriceIncreasePanel";
 import ProductForm from "../../components/Admin/ProductForm";
@@ -145,7 +145,6 @@ const filtered = useMemo(() => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
         <div className="flex-1"><h1 className="admin-title">Gestión de productos.</h1><p className="admin-subtitle mt-3">Inventario, variantes y precios con una vista clara para operar rápido.</p></div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link to="?section=inventory" className="admin-secondary px-3 py-3">Stock y promos</Link>
           {hasPermission(session, "inventory.read") && <Link to="?section=ingredients" className="admin-secondary px-3 py-3">Insumos</Link>}
           <button className="admin-secondary px-3 py-3" onClick={() => setShowIncrease(true)}>Aumentos</button>
           <input
@@ -431,20 +430,25 @@ function PanelOverview() {
   </div></section>;
 }
 
-export default function AdminPage() {
+function AdminSections({ platform }) {
   const [searchParams] = useSearchParams();
   const section = searchParams.get("section");
-  const isPlatformAdmin = useAuth((state) => state.roles.includes("PlatformAdmin"));
   const session = useAuth(s => s);
-  if (section === "clients" && isPlatformAdmin) return <ClientsPage />;
-  if (section === "clients-new" && isPlatformAdmin) return <ClientCreatePage />;
+  if (section === "clients" && platform) return <ClientsPage />;
+  if (section === "clients-new" && platform) return <ClientCreatePage />;
   if (section === "users") return <UsersPage />;
   if (section === "coordination" && session.roles.some(role => ["Admin", "PlatformAdmin", "RealEstateCoordinator"].includes(role))) return <CoordinatorSchedulePage />;
-  if (section === "modules" && isPlatformAdmin) return <ModulesPage />;
+  if (section === "modules" && platform) return <ModulesPage />;
   if (section === "inventory" && hasPermission(session, "inventory.read")) return <InventoryPage />;
   if (section === "ingredients" && hasPermission(session, "inventory.read")) return <IngredientsPage />;
   if (section === "products" && hasPermission(session, "catalog.manage")) return <ProductAdminPage />;
-  if (section === "panel") return isPlatformAdmin ? <ClientsPage /> : <PanelOverview />;
-  if (isPlatformAdmin) return <ClientsPage />;
-  return <PanelOverview />;
+  return platform ? <ClientsPage /> : <PanelOverview />;
+}
+
+// Dentro de un cliente (/:clientSlug/admin) todo usa la marca del cliente; la consola oscura es solo /admin.
+export default function AdminPage() {
+  const { clientSlug } = useParams();
+  const isPlatformAdmin = useAuth((state) => state.roles.includes("PlatformAdmin"));
+  const content = <AdminSections platform={isPlatformAdmin && !clientSlug} />;
+  return clientSlug ? <div className="tenant-product tenant-admin">{content}</div> : content;
 }

@@ -20,7 +20,7 @@ import { COMPANY_ROLES } from "./services/permissions";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <BrowserRouter>
-    <Suspense fallback={<main className="grid min-h-dvh place-items-center bg-slate-950 text-slate-100" aria-busy="true">Cargando…</main>}>
+    <Suspense fallback={<main className="grid min-h-dvh place-items-center bg-white text-neutral-700" aria-busy="true">Cargando…</main>}>
       <Routes>
       <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
       <Route path="/" element={<App />}>
