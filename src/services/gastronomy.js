@@ -42,3 +42,26 @@ export async function searchCustomers(q) {
 export async function importCustomers(customers) {
   return (await axiosClient.post(`${base}/customers/import`, { customers })).data;
 }
+export async function getPendingOrders() {
+  const { data } = await axiosClient.get(`${base}/orders/pending`);
+  return Array.isArray(data) ? data : [];
+}
+export async function getTables() {
+  const { data } = await axiosClient.get(`${base}/tables`);
+  return Array.isArray(data) ? data : [];
+}
+export async function saveTables(tables) {
+  await axiosClient.put(`${base}/tables`, { tables });
+}
+export async function getTable(id) {
+  return (await axiosClient.get(`${base}/tables/${id}`)).data;
+}
+export async function addRound(id, payload, requestKey) {
+  return (await axiosClient.post(`${base}/tables/${id}/rounds`, { ...payload, requestKey })).data;
+}
+export async function requestBill(id) {
+  return (await axiosClient.post(`${base}/tables/${id}/bill`)).data;
+}
+export async function closeTable(id, payments, discountPercent) {
+  return (await axiosClient.post(`${base}/tables/${id}/close`, { payments, discountPercent })).data;
+}

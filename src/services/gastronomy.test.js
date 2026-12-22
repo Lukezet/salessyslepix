@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channelLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment } from "./gastronomyRules.js";
+import { channelLabel, mergeRoundLines, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment } from "./gastronomyRules.js";
 
 test("el total aplica descuento sólo a los ítems y suma el envío", () => {
   const items = [{ price: 9800, quantity: 2 }, { price: 5600, quantity: 1 }];
@@ -53,4 +53,28 @@ test("normaliza montos y canales", () => {
   assert.equal(parseMoney(-3), null);
   assert.equal(channelLabel("Delivery"), "Delivery");
   assert.equal(channelLabel(2), "Retira");
+});
+
+test("la mesa descuenta sobre el total y resta lo ya pagado", () => {
+  assert.deepEqual(tableDue(25200, 0, 10), { discount: 2520, due: 22680 });
+  assert.equal(tableDue(1000, 1000, 0).due, 0);
+  assert.equal(tableDue(1000, 0, 150).due, 0);
+});
+
+test("junta líneas iguales de varias rondas y nombra los estados", () => {
+  const rounds = [
+    { details: [{ name: "Birra", quantity: 2, unitPrice: 3000, note: null }, { name: "Papas", quantity: 1, unitPrice: 5000, note: "sin sal" }] },
+    { details: [{ name: "Birra", quantity: 1, unitPrice: 3000 }] },
+  ];
+  assert.deepEqual(mergeRoundLines(rounds), [
+    { name: "Birra", quantity: 3, price: 3000, note: "" },
+    { name: "Papas", quantity: 1, price: 5000, note: "sin sal" },
+  ]);
+  assert.deepEqual(["free", "busy", "bill"].map(tableStateLabel), ["Libre", "Ocupada", "Por cobrar"]);
+});
+
+test("crea mesas numeradas sin repetir las existentes ni pasar el máximo", () => {
+  assert.deepEqual(numberedTables(["mesa 2", "Barra"], 3), ["Mesa 1", "Mesa 3"]);
+  assert.equal(numberedTables([], 500).length, 100);
+  assert.deepEqual(numberedTables([], "x"), []);
 });

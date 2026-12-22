@@ -15,6 +15,7 @@ const TermsPage = lazy(() => import("./pages/TermsPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
 const GastronomyLayout = lazy(() => import("./pages/Gastronomy/GastronomyLayout"));
 const GastronomyCounter = lazy(() => import("./pages/Gastronomy/Counter"));
+const GastronomyTables = lazy(() => import("./pages/Gastronomy/Tables"));
 const GastronomyKitchen = lazy(() => import("./pages/Gastronomy/Kitchen"));
 const GastronomyCash = lazy(() => import("./pages/Gastronomy/Cash"));
 const GastronomyReports = lazy(() => import("./pages/Gastronomy/Reports"));
@@ -97,6 +98,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           }
         >
           <Route index element={<GastronomyCounter />} />
+          <Route path="mesas" element={<GastronomyTables />} />
           <Route path="cocina" element={<GastronomyKitchen />} />
           <Route path="caja" element={<GastronomyCash />} />
           <Route path="reportes" element={<GastronomyReports />} />

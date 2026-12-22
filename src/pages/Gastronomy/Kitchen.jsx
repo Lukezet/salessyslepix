@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { channelLabel, getKitchen, kitchenCode, payOrder, setKitchenState } from "../../services/gastronomy";
-import { formatPrice } from "../../utils/format";
-import PaymentModal from "./PaymentModal";
+import { channelLabel, getKitchen, kitchenCode, setKitchenState } from "../../services/gastronomy";
 
 const COLUMNS = [
   { state: 1, title: "Nuevos", action: "Empezar", next: 2 },
@@ -26,7 +24,6 @@ export default function Kitchen() {
   const [error, setError] = useState("");
   const [now, setNow] = useState(0);
   const [sound, setSound] = useState(false);
-  const [charging, setCharging] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const seen = useRef(null);
   const audio = useRef(null);
@@ -61,7 +58,6 @@ export default function Kitchen() {
     catch (cause) { setError(cause.message || "No se pudo actualizar el pedido."); }
     finally { setBusyId(null); }
   };
-  const collect = async ({ payments }) => { await payOrder(charging.id, payments); await load(); };
 
   if (status === "loading") return <p role="status">Cargando cocina…</p>;
   if (status === "error") return <p role="alert">{error} <button type="button" className="underline" onClick={load}>Reintentar</button></p>;
@@ -83,12 +79,11 @@ export default function Kitchen() {
             const due = Math.max(0, (order.total ?? 0) - (order.paid ?? 0));
             return <article key={order.id} className="admin-card space-y-2 rounded-2xl border-2 border-slate-900 p-3">
               <div className="flex items-baseline justify-between gap-2"><strong>#{order.id}</strong><span className="text-sm text-slate-600">hace {minutes} min · {channelLabel(order.channel)}</span></div>
-              {(order.customerName || order.customerAddress) && <p className="text-sm">{[order.customerName, order.customerAddress].filter(Boolean).join(" · ")}</p>}
+              {order.channel === 4 && order.customerName ? <p className="text-lg font-bold">{order.customerName.startsWith("Mesa") ? order.customerName : `Mesa ${order.customerName}`}</p> : (order.customerName || order.customerAddress) && <p className="text-sm">{[order.customerName, order.customerAddress].filter(Boolean).join(" · ")}</p>}
               <ul>{(order.details ?? []).map((line, index) => <li key={index}>{line.quantity}× {line.name}{line.note && <em className="block text-sm text-slate-600">→ {line.note}</em>}</li>)}</ul>
               {order.notes && <p className="text-sm text-slate-600">{order.notes}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className="gx-cta" disabled={busyId === order.id} onClick={() => advance(order, column.next)}>{column.action}</button>
-                {due > 0 && <button type="button" className="admin-secondary gx-touch px-3" onClick={() => setCharging({ id: order.id, due })}>Cobrar {formatPrice(due)}</button>}
                 {due === 0 && <span className="admin-chip">Cobrado</span>}
               </div>
             </article>;
@@ -96,6 +91,5 @@ export default function Kitchen() {
         </section>;
       })}
     </div>
-    {charging && <PaymentModal title={`Cobrar pedido #${charging.id}`} total={charging.due} onConfirm={collect} onClose={() => setCharging(null)} />}
   </div>;
 }

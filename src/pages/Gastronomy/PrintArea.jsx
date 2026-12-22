@@ -4,7 +4,7 @@ import { channelLabel } from "../../services/gastronomy";
 const time = (value) => (value ? new Date(value).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "");
 const Row = ({ left, right, className }) => <div className={`row ${className ?? ""}`}><span>{left}</span><span>{right}</span></div>;
 
-// Bloque 80 mm: comanda de cocina, ticket no fiscal o resumen de caja. Se muestra sólo al imprimir.
+// Bloque 80 mm: comanda de cocina, precuenta, ticket no fiscal o resumen de caja. Se muestra sólo al imprimir.
 export default function PrintArea({ job, company }) {
   if (!job) return null;
   const { kind, data } = job;
@@ -13,7 +13,8 @@ export default function PrintArea({ job, company }) {
     {kind === "comanda" && <>
       <Row className="big" left={`COMANDA #${data.id}`} right={channelLabel(data.channel)} />
       <div>{time(data.createdAt)}</div>
-      {data.customerName && <div>{data.customerName}</div>}
+      {data.tableName && <div className="big">Mesa {data.tableName}</div>}
+      {!data.tableName && data.customerName && <div>{data.customerName}</div>}
       {data.customerPhone && <div>Tel. {data.customerPhone}</div>}
       {data.customerAddress && <div>{data.customerAddress}</div>}
       <hr />
@@ -21,7 +22,7 @@ export default function PrintArea({ job, company }) {
       {data.notes && <><hr /><div>{data.notes}</div></>}
     </>}
     {kind === "ticket" && <>
-      <Row left={`Pedido #${data.id}`} right={channelLabel(data.channel)} />
+      <Row left={data.tableName ? `Mesa ${data.tableName}` : `Pedido #${data.id}`} right={channelLabel(data.channel)} />
       <div>{time(data.createdAt)}</div>
       <hr />
       {data.details.map((line, index) => <div key={index}><Row left={`${line.quantity}× ${line.name}`} right={formatPrice(line.quantity * line.price)} />{line.note && <div>→ {line.note}</div>}</div>)}
@@ -33,6 +34,15 @@ export default function PrintArea({ job, company }) {
       {data.payments.map((payment) => <Row key={payment.method} left={payment.method} right={formatPrice(payment.amount)} />)}
       {data.change > 0 && <Row left="Vuelto" right={formatPrice(data.change)} />}
       <hr /><div style={{ textAlign: "center" }}>Ticket no válido como factura</div>
+    </>}
+    {kind === "precuenta" && <>
+      <Row className="big" left="PRECUENTA" right={`Mesa ${data.tableName}`} />
+      <div>{time(new Date())}</div>
+      <hr />
+      {data.lines.map((line, index) => <div key={index}><Row left={`${line.quantity}× ${line.name}`} right={formatPrice(line.quantity * line.price)} />{line.note && <div>→ {line.note}</div>}</div>)}
+      <hr />
+      <Row className="big" left="TOTAL" right={formatPrice(data.total)} />
+      <hr /><div style={{ textAlign: "center" }}>Precuenta no válida como factura</div>
     </>}
     {kind === "cash" && <>
       <Row className="big" left="CIERRE DE CAJA" right={time(data.closedAt ?? new Date())} />
