@@ -85,6 +85,7 @@ export default function Kitchen() {
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className="gx-cta" disabled={busyId === order.id} onClick={() => advance(order, column.next)}>{column.action}</button>
                 {due === 0 && <span className="admin-chip">Cobrado</span>}
+                {column.state === 3 && order.notifiedAt && <span className="admin-chip">Avisado</span>}
               </div>
             </article>;
           })}

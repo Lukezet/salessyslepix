@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizeWhatsAppNumber, propertyWhatsAppUrl, orderWhatsAppUrl, shouldUseWhatsAppWeb } from "./whatsapp.js";
+import { normalizeWhatsAppNumber, propertyWhatsAppUrl, orderWhatsAppUrl, shouldUseWhatsAppWeb, argentineWhatsApp, readyWhatsAppUrl } from "./whatsapp.js";
 
 test("WhatsApp accepts international formatting and rejects invalid destinations", () => {
   assert.equal(normalizeWhatsAppNumber("+54 9 (264) 123-4567"), "5492641234567");
@@ -61,4 +61,27 @@ test("property message preserves title and canonical link as a single encoded pa
   assert.equal([...url.searchParams].length, 1);
   assert.ok(url.searchParams.get('text').includes(title));
   assert.ok(url.searchParams.get('text').endsWith(link));
+});
+
+test("los teléfonos argentinos se llevan a 549 + 10 dígitos, y ante la duda no se abre", () => {
+  for (const value of ["11 5555-0000", "011 15 5555-0000", "+54 9 11 5555-0000", "54 11 5555 0000", "(011) 5555.0000"]) {
+    assert.equal(argentineWhatsApp(value), "5491155550000", value);
+  }
+  assert.equal(argentineWhatsApp("0264 15 412-3456"), "5492644123456");
+  assert.equal(argentineWhatsApp("+1 (555) 123-4567"), "15551234567");
+  for (const value of ["", null, "5555-0000", "15 5555-0000", "11 5555 0000 int 2", "11+55550000", "0264 16 412-3456"]) {
+    assert.equal(argentineWhatsApp(value), null, String(value));
+  }
+});
+
+test("el aviso de pedido listo no lleva nombre ni número de pedido", () => {
+  const order = { id: 87, customerName: "Ana", customerPhone: "11 5555-0000", channel: 2 };
+  const pickup = new URL(readyWhatsAppUrl(order, false));
+  assert.equal(pickup.origin + pickup.pathname, "https://wa.me/5491155550000");
+  assert.equal(pickup.searchParams.get("text"), "¡Hola! Tu pedido ya está listo. Podés pasar a retirarlo.");
+  const delivery = new URL(readyWhatsAppUrl({ ...order, channel: 3 }, true));
+  assert.equal(delivery.origin + delivery.pathname, "https://web.whatsapp.com/send");
+  assert.equal(delivery.searchParams.get("phone"), "5491155550000");
+  assert.equal(delivery.searchParams.get("text"), "¡Hola! Tu pedido ya está listo y va en camino a tu domicilio.");
+  assert.equal(readyWhatsAppUrl({ ...order, customerPhone: "123" }), null);
 });

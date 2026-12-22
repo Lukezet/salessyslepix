@@ -32,6 +32,16 @@
   .gx-ticket-bar { position: fixed; inset: auto 0 0 0; z-index: 999; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 64px; padding: .5rem 1rem; background: #fff; border-top: 2px solid #0f172a; }
 }
 
+/* El botón "?" (.floating-guide) tapaba Cobrar y Mandar a cocina. */
+@media (min-width: 1024px) {
+  body:has(.gx-ticket) .floating-guide { right: calc(1rem + max(0px, (100% - var(--gx-side, 0px) - 2rem - 1200px) / 2) + 25rem); }
+  body:has(.tenant-sidebar):has(.gx-ticket) { --gx-side: 15rem; }
+}
+@media (max-width: 1023px) {
+  body:has(.gx-ticket) .floating-guide { bottom: calc(64px + 1rem + env(safe-area-inset-bottom)); }
+  body:has(.gx-ticket[data-open="true"]) .floating-guide { display: none; }
+}
+
 /* Mesas: el estado se lee por texto y por borde, no sólo por color. */
 .gx-tables { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
 .gx-table { min-height: 88px; border: 2px solid rgba(15, 23, 42, .3); border-radius: .9rem; padding: .75rem; background: #fff; text-align: left; }

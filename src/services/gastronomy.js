@@ -25,6 +25,13 @@ export async function getKitchen() {
 export async function setKitchenState(id, state) {
   await axiosClient.put(`${base}/orders/${id}/kitchen`, { state });
 }
+export async function getReadyOrders() {
+  const { data } = await axiosClient.get(`${base}/orders/ready`);
+  return Array.isArray(data) ? data : [];
+}
+export async function markOrderNotified(id) {
+  await axiosClient.post(`${base}/orders/${id}/notified`);
+}
 export async function getCurrentCash() {
   const { data } = await axiosClient.get(`${base}/cash/current`);
   return data || null;

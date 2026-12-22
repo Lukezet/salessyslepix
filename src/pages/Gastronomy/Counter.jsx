@@ -3,10 +3,12 @@ import { Link, useOutletContext } from "react-router-dom";
 import { CHANNELS, channelLabel, createGastronomyOrder, getCurrentCash, getPendingOrders, minutesSince, orderTotals, payOrder, searchCustomers } from "../../services/gastronomy";
 import { hasPermission } from "../../services/permissions";
 import { useAuth } from "../../store/auth";
+import { argentineWhatsApp } from "../../services/whatsapp";
 import { formatPrice } from "../../utils/format";
 import { LineList, ProductBrowser } from "./OrderBuilder";
 import { detailsOf, useCatalog, useOrderLines } from "./useOrderBuilder";
 import PaymentModal from "./PaymentModal";
+import ReadyOrders from "./ReadyOrders";
 
 const EMPTY_CUSTOMER = { phone: "", name: "", address: "" };
 
@@ -38,10 +40,10 @@ export default function Counter() {
   }, [canCollect]);
   useEffect(() => { loadPending(); }, [loadPending]);
 
-  // Búsqueda de clientes por teléfono o nombre (sólo delivery), con pausa al tipear.
+  // Búsqueda de clientes por teléfono o nombre (Retira y Delivery), con pausa al tipear.
   useEffect(() => {
     const q = customer.phone.trim();
-    if (channel !== 3 || q.length < 3) return;
+    if (channel === 1 || q.length < 3) return;
     let active = true;
     const timer = setTimeout(() => searchCustomers(q).then((rows) => { if (active) setSuggestions(rows); }).catch(() => {}), 300);
     return () => { active = false; clearTimeout(timer); };
@@ -49,6 +51,8 @@ export default function Counter() {
 
   const totals = orderTotals({ items: lines, discountPercent: discount, deliveryFee: channel === 3 ? fee : 0 });
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const phone = channel === 1 ? "" : customer.phone.trim(); // Mostrador no guarda teléfono.
+  const whatsapp = argentineWhatsApp(phone);
 
   const setCustomerField = (field, value) => setCustomer((current) => ({ ...current, [field]: value }));
 
@@ -65,7 +69,7 @@ export default function Counter() {
     const payload = {
       channel,
       customerName: customer.name.trim() || undefined,
-      customerPhone: customer.phone.trim() || undefined,
+      customerPhone: phone || undefined,
       customerAddress: channel === 3 ? customer.address.trim() : undefined,
       deliveryFee: channel === 3 ? Number(fee) || 0 : 0,
       discountPercent: Number(discount) || 0,
@@ -77,7 +81,7 @@ export default function Counter() {
     if (request.current?.fingerprint !== fingerprint) request.current = { fingerprint, key: crypto.randomUUID() };
     const order = await createGastronomyOrder(payload, request.current.key);
     const sale = {
-      id: order.id, channel, createdAt: new Date().toISOString(), customerName: customer.name, customerPhone: customer.phone,
+      id: order.id, channel, createdAt: new Date().toISOString(), customerName: customer.name, customerPhone: phone,
       customerAddress: customer.address, totals, payments: payments ?? [], change: 0,
       details: lines.map((line) => ({
         name: line.name, quantity: line.quantity, price: line.price, note: line.note,
@@ -111,15 +115,20 @@ export default function Counter() {
     <div role="group" aria-label="Tipo de pedido" className="grid grid-cols-3 gap-2">
       {Object.entries(CHANNELS).filter(([code]) => Number(code) < 4).map(([code, label]) => <button key={code} type="button" className="gx-chip" aria-pressed={channel === Number(code)} onClick={() => setChannel(Number(code))}>{label}</button>)}
     </div>
-    {channel === 3 && <div className="space-y-2">
-      <label className="block text-sm font-semibold">Teléfono<input className="inputRan gx-touch mt-1 w-full" inputMode="tel" autoComplete="off" value={customer.phone} onChange={(e) => setCustomerField("phone", e.target.value)} /></label>
+    {channel !== 1 && <div className="space-y-2">
+      <div>
+        <label className="block text-sm font-semibold">WhatsApp del cliente{channel === 2 && " (opcional)"}<input className="inputRan gx-touch mt-1 w-full" inputMode="tel" autoComplete="off" aria-describedby={phone ? "gx-whatsapp" : undefined} value={customer.phone} onChange={(e) => setCustomerField("phone", e.target.value)} /></label>
+        {phone && <p id="gx-whatsapp" className={`mt-1 text-sm ${whatsapp ? "text-slate-600" : "text-amber-800"}`}>{whatsapp ? `Se avisará a +${whatsapp.replace(/^549/, "54 9 ")}` : "Revisá el número: así no se podrá avisar por WhatsApp."}</p>}
+      </div>
       {suggestions.length > 0 && customer.phone.trim().length >= 3 && <ul className="rounded-xl border border-slate-300" aria-label="Clientes encontrados">{suggestions.map((s) => <li key={s.id}>
         <button type="button" className="gx-touch w-full px-3 text-left text-sm hover:bg-slate-100" onClick={() => { setCustomer({ phone: s.phone ?? "", name: s.name ?? "", address: s.address ?? "" }); setSuggestions([]); }}>{s.name} · {s.phone} {s.address && `· ${s.address}`}</button></li>)}</ul>}
-      <label className="block text-sm font-semibold">Nombre<input className="inputRan gx-touch mt-1 w-full" value={customer.name} onChange={(e) => setCustomerField("name", e.target.value)} /></label>
-      <label className="block text-sm font-semibold">Dirección<input className="inputRan gx-touch mt-1 w-full" value={customer.address} onChange={(e) => setCustomerField("address", e.target.value)} /></label>
-      <label className="block text-sm font-semibold">Costo de envío<input type="number" min="0" step="0.01" inputMode="decimal" className="inputRan gx-touch mt-1 w-full" value={fee} onChange={(e) => setFee(e.target.value)} /></label>
+      <label className="block text-sm font-semibold">Nombre{channel === 2 && " (opcional)"}<input className="inputRan gx-touch mt-1 w-full" value={customer.name} onChange={(e) => setCustomerField("name", e.target.value)} /></label>
+      {channel === 3 && <>
+        <label className="block text-sm font-semibold">Dirección<input className="inputRan gx-touch mt-1 w-full" value={customer.address} onChange={(e) => setCustomerField("address", e.target.value)} /></label>
+        <label className="block text-sm font-semibold">Costo de envío<input type="number" min="0" step="0.01" inputMode="decimal" className="inputRan gx-touch mt-1 w-full" value={fee} onChange={(e) => setFee(e.target.value)} /></label>
+      </>}
     </div>}
-    {channel !== 3 && <label className="block text-sm font-semibold">Nombre (opcional)<input className="inputRan gx-touch mt-1 w-full" value={customer.name} onChange={(e) => setCustomerField("name", e.target.value)} /></label>}
+    {channel === 1 && <label className="block text-sm font-semibold">Nombre (opcional)<input className="inputRan gx-touch mt-1 w-full" value={customer.name} onChange={(e) => setCustomerField("name", e.target.value)} /></label>}
     <LineList lines={lines} patchLine={patchLine} />
     <label className="flex items-center justify-between gap-3 text-sm font-semibold">Descuento %<input type="number" min="0" max="100" step="1" inputMode="decimal" className="inputRan gx-touch w-24" value={discount} onChange={(e) => setDiscount(e.target.value)} /></label>
     <dl className="grid grid-cols-2 gap-1 text-sm">
@@ -141,6 +150,7 @@ export default function Counter() {
       <button type="button" className="font-semibold underline" onClick={() => print("comanda", lastSale)}>Imprimir comanda</button>
       {lastSale.payments.length > 0 && <> · <button type="button" className="font-semibold underline" onClick={() => print("ticket", lastSale)}>Imprimir ticket</button></>}
     </p>}
+    <ReadyOrders />
     {pending.length > 0 && <details className="admin-card rounded-2xl border-2 border-slate-900 p-3">
       <summary className="gx-touch cursor-pointer py-2.5 font-bold">Por cobrar ({pending.length})</summary>
       <ul className="mt-2 space-y-2">
