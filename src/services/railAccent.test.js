@@ -1,12 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { railAccent } from "./railAccent.js";
+import { navActive } from "./railAccent.js";
 
-test("elige el primer color de marca que contrasta con el riel", () => {
-  assert.equal(railAccent("#030201", "#F97200", "#000000"), "#F97200"); // PuroHumo
-  assert.equal(railAccent("#FACC15", "#262626", "#eab308"), "#FACC15"); // Lepix
-  assert.equal(railAccent("#EDEBE7", "#000000", "#000000"), "#EDEBE7"); // Legati
-  assert.equal(railAccent("#D70003", "#000000", "#000000"), "#D70003"); // D'Orazio
-  assert.equal(railAccent("#BACBDE", "#000000", "#000000"), "#BACBDE"); // Crear
-  assert.equal(railAccent("#000000", "#111111", "#222222"), "#ffffff");
+// [primario, secundario, acento, onPrimary] → fondo del ítem activo
+const cases = {
+  PuroHumo: [["#030201", "#F97200", "#000000", "#FFFFFF"], "#F97200"],
+  Lepix: [["#FACC15", "#262626", "#eab308", "#171717"], "#262626"],
+  Legati: [["#EDEBE7", "#42051A", "#000000", "#171717"], "#42051A"],
+  "D'Orazio": [["#D70003", "#FFFFFF", "#000000", "#FFFFFF"], "#FFFFFF"],
+  Crear: [["#BACBDE", "#020A53", "#000000", "#171717"], "#020A53"],
+};
+
+for (const [name, [colors, bg]] of Object.entries(cases)) {
+  test(`ítem activo de ${name}`, () => {
+    assert.equal(navActive(...colors).bg, bg);
+  });
+}
+
+test("texto: primario si contrasta ≥ 4.5:1, si no el texto sobre primario", () => {
+  assert.equal(navActive(...cases.PuroHumo[0]).text, "#030201");
+  assert.equal(navActive("#666666", "#000000", "#000000", "#FFFFFF").text, "#FFFFFF");
 });

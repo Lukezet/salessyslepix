@@ -1,5 +1,3 @@
-const RAIL_BG = "#1d1d1f";
-
 function luminance(hex) {
   let h = hex.slice(1);
   if (h.length === 3) h = [...h].map((c) => c + c).join("");
@@ -10,12 +8,17 @@ function luminance(hex) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-export function contrastOnRail(hex) {
-  const [a, b] = [luminance(hex), luminance(RAIL_BG)].sort((x, y) => y - x);
-  return (a + 0.05) / (b + 0.05);
+export function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Primer color de marca (primario, secundario, acento) con contraste ≥ 3:1 sobre el riel; si no, blanco. */
-export function railAccent(...colors) {
-  return colors.find((c) => contrastOnRail(c) >= 3) ?? "#ffffff";
+/**
+ * Colores del ítem activo del menú lateral, que va sobre el color primario.
+ * Fondo: el primer color entre secundario, acento y texto-sobre-primario con contraste ≥ 3:1 contra el primario.
+ * Texto: el primario si contrasta ≥ 4.5:1 con ese fondo; si no, el texto-sobre-primario.
+ */
+export function navActive(primary, secondary, accent, onPrimary) {
+  const bg = [secondary, accent, onPrimary].find((c) => contrast(c, primary) >= 3) ?? onPrimary;
+  return { bg, text: contrast(primary, bg) >= 4.5 ? primary : onPrimary };
 }
