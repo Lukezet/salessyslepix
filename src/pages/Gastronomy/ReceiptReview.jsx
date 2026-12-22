@@ -4,6 +4,7 @@ import {
   receiptFormula, receiptMissing, receiptPayload, receiptQuantity, receiptTotals, unitLabel,
 } from "../../services/gastronomy";
 import { formatPrice } from "../../utils/format";
+import { formatDateTime } from "../../utils/formatDateTime";
 import Modal from "./Modal";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -84,6 +85,7 @@ function Review({ data, items, onSaved, onClose, onManual }) {
   const [error, setError] = useState("");
   const [lost, setLost] = useState(false); // algún intento quedó sin respuesta: pudo haberse registrado
   const [conflict, setConflict] = useState(false);
+  const [repeated, setRepeated] = useState(null); // cuándo se registraron los mismos renglones
   const nextKey = useRef(lines.length);
   const addButton = useRef(null);
 
@@ -107,8 +109,11 @@ function Review({ data, items, onSaved, onClose, onManual }) {
     setLines((rows) => [...rows, { key, added: true, read: {}, text: "", variantId: "", quantity: undefined, amount: "" }]);
     setChanged(true);
   };
+  // El botón usado desaparece: el foco no puede quedar fuera del diálogo. Con 100 renglones «Agregar» está deshabilitado.
+  const refocus = () => requestAnimationFrame(() => (addButton.current?.disabled
+    ? document.getElementById(fieldId(lines[0].key, "variantId")) : addButton.current)?.focus());
   const removeLine = (key) => {
-    requestAnimationFrame(() => addButton.current?.focus()); // «Quitar» desaparece: el foco no puede quedar fuera del diálogo
+    refocus();
     setLines((rows) => rows.filter((row) => row.key !== key));
     setChanged(true);
   };
@@ -122,33 +127,41 @@ function Review({ data, items, onSaved, onClose, onManual }) {
   };
   const reload = () => { onSaved(); onClose(); };
 
-  const submit = async (event) => {
-    event.preventDefault();
-    if (busy) return;
-    const incomplete = views.find((line) => Object.keys(line.missing).length > 0);
-    if (incomplete) { document.getElementById(fieldId(incomplete.key, Object.keys(incomplete.missing)[0]))?.focus(); return; }
+  const send = async (allowRepeated) => {
     setBusy(true); setError(""); setConflict(false);
     try {
-      await addPurchaseBatch(receiptPayload(requestKey, supplier, date, views));
+      await addPurchaseBatch(receiptPayload(requestKey, supplier, date, views, allowRepeated));
       reload();
     } catch (cause) {
       const status = cause.response?.status;
+      setBusy(false);
+      if (status === 409 && cause.response.data?.code === "REPEATED_RECEIPT") { setRepeated(cause.response.data.registeredAt); return; }
+      if (repeated) { setRepeated(null); refocus(); }
       if (!status || status >= 500) setLost(true);
       else if (status === 400 && lost) setConflict(true);
       setError(cause.message || "No se pudo registrar.");
-      setBusy(false);
     }
   };
 
+  const submit = (event) => {
+    event.preventDefault();
+    if (busy || repeated) return;
+    const incomplete = views.find((line) => Object.keys(line.missing).length > 0);
+    if (incomplete) { document.getElementById(fieldId(incomplete.key, Object.keys(incomplete.missing)[0]))?.focus(); return; }
+    send();
+  };
+
   const field = "inputRan gx-touch mt-1 w-full";
+  const suggested = (line) => Boolean(line.read.byName) && line.variantId === String(line.read.variantId);
   const invalid = (line, name) => ({
-    id: fieldId(line.key, name), "aria-invalid": Boolean(line.missing[name]), "aria-describedby": line.missing[name] ? fieldId(line.key, `${name}-falta`) : undefined,
+    id: fieldId(line.key, name), "aria-invalid": Boolean(line.missing[name]),
+    "aria-describedby": [line.missing[name] && fieldId(line.key, `${name}-falta`), name === "variantId" && suggested(line) && fieldId(line.key, "sugerido")].filter(Boolean).join(" ") || undefined,
   });
   const missingText = (line, name) => line.missing[name] && <span id={fieldId(line.key, `${name}-falta`)} className="mt-1 block text-sm font-semibold text-amber-800">⚠ {line.missing[name]}</span>;
 
   return <Modal title="Revisar comprobante" maxWidth="64rem" onClose={() => leave(onClose)}>
     <form noValidate onSubmit={submit} className="space-y-3">
-      <fieldset disabled={busy} className="min-w-0 space-y-3">
+      <fieldset disabled={busy || Boolean(repeated)} className="min-w-0 space-y-3">
         <div className="grid gap-3 md:grid-cols-3">
           <label className="block text-sm font-semibold">Proveedor (opcional)<input maxLength={300} className={field} value={supplier} onChange={edit(setSupplier)} /></label>
           <label className="block text-sm font-semibold">Fecha del comprobante (opcional)<input type="date" min="2000-01-01" max={argentinaToday()} className={field} value={date} onChange={edit(setDate)} /></label>
@@ -167,7 +180,7 @@ function Review({ data, items, onSaved, onClose, onManual }) {
               <div className="grid items-start gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
                 <label className="block text-sm font-semibold">Insumo o producto<select autoFocus={line.added} className={field} value={line.variantId} onChange={editLine(line.key, "variantId")} {...invalid(line, "variantId")}>
                   <option value="">Elegí un ítem</option><ItemOptions items={items} />
-                </select>{missingText(line, "variantId")}</label>
+                </select>{suggested(line) && <span id={fieldId(line.key, "sugerido")} className="mt-1 block text-sm font-semibold text-slate-700">Sugerido por el nombre: revisalo</span>}{missingText(line, "variantId")}</label>
                 <label className="block text-sm font-semibold">Cantidad{line.item && ` (${unitLabel(line.item.unit)})`}<input type="number" min="0.001" step="0.001" inputMode="decimal" className={field} value={line.quantity} onChange={editLine(line.key, "quantity")} {...invalid(line, "quantity")} />{missingText(line, "quantity")}</label>
                 <label className="block text-sm font-semibold">Importe pagado<input type="number" min="0.01" step="0.01" inputMode="decimal" className={field} value={line.amount} onChange={editLine(line.key, "amount")} {...invalid(line, "amount")} />{missingText(line, "amount")}</label>
               </div>
@@ -189,9 +202,16 @@ function Review({ data, items, onSaved, onClose, onManual }) {
         <p className="mb-2">Las compras ya pudieron quedar registradas en el intento anterior. Revisá la lista antes de volver a cargarlas.</p>
         <button type="button" className="admin-secondary gx-touch px-4" onClick={reload}>Cerrar y recargar la lista</button>
       </div>}
+      {repeated && <div role="alert" className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">
+        <p className="mb-2">Este comprobante parece ya cargado el {formatDateTime(repeated)}: tiene los mismos renglones. Si es otra compra, registrala igual.</p>
+        <div className="flex flex-wrap justify-end gap-2">
+          <button type="button" autoFocus className="admin-secondary gx-touch px-4" disabled={busy} onClick={() => { setRepeated(null); refocus(); }}>Volver a revisar</button>
+          <button type="button" className="gx-cta" disabled={busy} onClick={() => send(true)}>{busy ? "Registrando…" : "Registrar igual"}</button>
+        </div>
+      </div>}
       <div className="flex flex-wrap justify-end gap-2">
         {lines.length === 0 && <button type="button" className="admin-secondary gx-touch px-4" onClick={() => leave(onManual)}>Cargar a mano</button>}
-        {lines.length > 0 && <button className="gx-cta" disabled={busy}>{busy ? "Registrando…" : "Registrar compras"}</button>}
+        {lines.length > 0 && !repeated && <button className="gx-cta" disabled={busy}>{busy ? "Registrando…" : "Registrar compras"}</button>}
       </div>
     </form>
   </Modal>;

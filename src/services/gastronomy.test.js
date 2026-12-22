@@ -218,3 +218,9 @@ test("dice qué falta en cada renglón y arma el pedido", () => {
     lines: [{ variantId: 4, quantity: 120, total: 36000, text: "PAN X60" }, { variantId: 5, quantity: 1, total: 2.5, text: null }],
   });
 });
+
+test("registrar un comprobante repetido solo se pide al confirmarlo", () => {
+  assert.equal("allowRepeated" in receiptPayload("clave-123", "", "", []), false);
+  assert.equal("allowRepeated" in receiptPayload("clave-123", "", "", [], false), false);
+  assert.equal(receiptPayload("clave-123", "", "", [], true).allowRepeated, true);
+});

@@ -247,7 +247,8 @@ export function receiptMissing({ variantId, quantity, amount }) {
   return missing;
 }
 
-export const receiptPayload = (requestKey, supplier, documentDate, lines) => ({
+export const receiptPayload = (requestKey, supplier, documentDate, lines, allowRepeated) => ({
+  ...(allowRepeated && { allowRepeated: true }),
   requestKey, supplier: supplier.trim() || null, documentDate: documentDate || null,
   lines: lines.map((line) => ({ variantId: Number(line.variantId), quantity: Number(line.quantity), total: Number(line.amount), text: line.text || null })),
 });
