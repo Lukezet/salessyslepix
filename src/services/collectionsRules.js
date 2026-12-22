@@ -6,10 +6,10 @@ export { argentinaToday, formatDay };
 
 export const COLLECTIONS_TABS = [
   { key: "", label: "Inicio", permission: "collections.manage" },
+  { key: "prestamos/nuevo", label: "Nuevo préstamo", permission: "collections.manage" },
   { key: "cobrar", label: "Cobrar hoy", permission: "collections.collect" },
   { key: "clientes", label: "Clientes", permission: "collections.collect" },
   { key: "prestamos", label: "Préstamos", permission: "collections.collect" },
-  { key: "prestamos/nuevo", label: "Nuevo préstamo", permission: "collections.manage" },
   { key: "avisos", label: "Avisos", permission: "collections.manage" },
 ];
 
@@ -66,6 +66,12 @@ export function collectionsLanding({ session, clientSlug, preview, features, tab
   if (!staff || preview || !tabs.length) return null;
   const hasPublicModules = features.store || features.realEstate || features.vehicles;
   return hasPublicModules && !isOnlyCollector(session.roles) ? null : tabs[0].to;
+}
+
+// Empresa cuyo único módulo es Cobranzas: true, false, o null mientras falta la configuración autenticada.
+export function collectionsOnly({ features, gastronomy, tabs }) {
+  if (features.store || features.realEstate || features.vehicles || gastronomy) return false;
+  return gastronomy === null ? null : tabs.length > 0;
 }
 
 export const emptyCustomer = () => ({ number: "", name: "", documentNumber: "", phone: "", address: "", email: "" });

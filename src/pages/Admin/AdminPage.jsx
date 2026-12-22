@@ -8,7 +8,7 @@ import SidePanel from "../../components/SidePanel";
 import ProductBulkImport from "../../components/Admin/ProductBulkImport";
 import FudoImport from "../../components/Admin/FudoImport";
 import { CollectionsCard } from "../Collections/CollectionsAccess";
-import { useCollectorLanding } from "../Collections/useCollections";
+import { useAdminPanelLanding } from "../Collections/useCollections";
 import { GastronomyCard } from "../Gastronomy/GastronomyAccess";
 import { useTenantConfig } from "../../store/tenantConfig";
 import { moduleAssigned } from "../../services/componentModules";
@@ -413,7 +413,7 @@ function PanelOverview() {
   const { clientSlug } = useParams();
   const realEstate = useTenantConfig(s => s.isLoaded && s.features.realEstate);
   const appointments = useTenantConfig(s => s.isLoaded && moduleAssigned(s.features, "realEstateAppointments", "realEstate"));
-  const landing = useCollectorLanding(clientSlug);
+  const landing = useAdminPanelLanding(clientSlug);
   if (landing) return <Navigate to={landing} replace />;
   return <section className="admin-premium min-h-full"><div className="admin-shell space-y-6">
     <div>

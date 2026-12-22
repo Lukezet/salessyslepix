@@ -1,10 +1,10 @@
 import { Bell, CalendarCheck, FilePlus, HandCoins, House, Users } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../../store/auth";
-import { useCollectionsEnabled, useTenantConfig } from "../../store/tenantConfig";
+import { useCollectionsEnabled, useGastronomyEnabled, useTenantConfig } from "../../store/tenantConfig";
 import { hasPermission } from "../../services/permissions";
 import { isVisitorPreview } from "../../utils/visitorPreview";
-import { COLLECTIONS_TABS, collectionsLanding, isOnlyCollector } from "../../services/collectionsRules";
+import { COLLECTIONS_TABS, collectionsLanding, collectionsOnly, isOnlyCollector } from "../../services/collectionsRules";
 
 const TAB_ICONS = { "": House, cobrar: CalendarCheck, clientes: Users, prestamos: HandCoins, "prestamos/nuevo": FilePlus, avisos: Bell };
 
@@ -23,11 +23,19 @@ export function useCollectionsStaffItems(slug, active) {
   }));
 }
 
-// Quien sólo cobra no usa el panel: va directo a «Cobrar hoy».
-export function useCollectorLanding(slug) {
+export function useCollectionsOnly(slug, active) {
+  const features = useTenantConfig((state) => state.features);
+  const gastronomy = useGastronomyEnabled(active);
+  const tabs = useCollectionsTabs(slug, active);
+  return active && slug ? collectionsOnly({ features, gastronomy, tabs }) : false;
+}
+
+// Quien sólo cobra, o cuya empresa sólo tiene Cobranzas, no usa el panel: va a su primera pestaña.
+export function useAdminPanelLanding(slug) {
   const session = useAuth((state) => state);
   const tabs = useCollectionsTabs(slug, session.isAuthenticated);
-  return isOnlyCollector(session.roles) && tabs.length ? tabs[0].to : null;
+  const onlyCollections = useCollectionsOnly(slug, session.isAuthenticated);
+  return tabs.length && (onlyCollections || isOnlyCollector(session.roles)) ? tabs[0].to : null;
 }
 
 // Inicio del portal: en una empresa sin nada público, el personal entra directo a Cobranzas.

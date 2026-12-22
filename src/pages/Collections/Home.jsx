@@ -11,8 +11,8 @@ const CARDS = [
 ];
 
 const ACCESS = [
-  { to: "clientes", label: "Ver lista de préstamos", Icon: ListChecks },
   { to: "prestamos/nuevo", label: "Crear un nuevo préstamo", Icon: FilePlus },
+  { to: "prestamos", label: "Ver lista de préstamos", Icon: ListChecks },
 ];
 
 export default function CollectionsHome() {

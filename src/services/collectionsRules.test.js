@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { COLLECTIONS_TABS, agreedInterest, customerPayload, emptyCustomer, noticeBlock, noticeFailure, noticeSummary, settingsPayload, balanceToPrefill, buildLoanPayload, buildTerms, canQuote, collectionsLanding, emptyLoanForm, formatCustomerNumber, formatDay, loanFormFrom, percentToAmount } from "./collectionsRules.js";
+import { COLLECTIONS_TABS, collectionsOnly, agreedInterest, customerPayload, emptyCustomer, noticeBlock, noticeFailure, noticeSummary, settingsPayload, balanceToPrefill, buildLoanPayload, buildTerms, canQuote, collectionsLanding, emptyLoanForm, formatCustomerNumber, formatDay, loanFormFrom, percentToAmount } from "./collectionsRules.js";
 
 const form = {
   ...emptyLoanForm(undefined, "2026-12-22"),
@@ -133,4 +133,22 @@ test("la configuración envía números y la pestaña Avisos es de quien adminis
   assert.deepEqual(settingsPayload({ remindersEnabled: true, daysBefore: "0", overdueEveryDays: "7", mailConfigured: false }),
     { remindersEnabled: true, daysBefore: 0, overdueEveryDays: 7 });
   assert.equal(COLLECTIONS_TABS.find((tab) => tab.key === "avisos").permission, "collections.manage");
+});
+
+test("sólo es una empresa de cobranzas si no hay ningún otro módulo y el usuario la puede usar", () => {
+  const only = (over = {}) => collectionsOnly({ features: {}, gastronomy: false, tabs: [{}], ...over });
+  assert.equal(only(), true);
+  for (const key of ["store", "realEstate", "vehicles"]) {
+    assert.equal(only({ features: { [key]: true } }), false);
+    assert.equal(only({ features: { [key]: true }, gastronomy: null, tabs: [] }), false, "no hace falta esperar");
+  }
+  assert.equal(only({ gastronomy: true }), false);
+  assert.equal(only({ tabs: [] }), false, "módulo apagado o sin permiso");
+  assert.equal(only({ gastronomy: null, tabs: [] }), null, "todavía cargando");
+});
+
+test("el orden del menú de Cobranzas para quien administra y para el Cobrador", () => {
+  const labels = (...permissions) => COLLECTIONS_TABS.filter((tab) => permissions.includes(tab.permission)).map((tab) => tab.label);
+  assert.deepEqual(labels("collections.collect", "collections.manage"), ["Inicio", "Nuevo préstamo", "Cobrar hoy", "Clientes", "Préstamos", "Avisos"]);
+  assert.deepEqual(labels("collections.collect"), ["Cobrar hoy", "Clientes", "Préstamos"]);
 });
