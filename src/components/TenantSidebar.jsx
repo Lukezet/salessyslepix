@@ -27,7 +27,7 @@ export default function TenantSidebar({ brand, tools, items, isAuth, userName, p
         {items.length > 0 && (
           <nav aria-label="Gestión">
             <ul>
-              {items.map((item) => {
+              {items.map((item, index) => {
                 const Icon = item.icon;
                 const heading = showGroups && item.group && item.group !== lastGroup ? item.group : null;
                 lastGroup = item.group ?? lastGroup;
@@ -38,7 +38,7 @@ export default function TenantSidebar({ brand, tools, items, isAuth, userName, p
                   </>
                 );
                 return (
-                  <li key={item.key}>
+                  <li key={item.key} className={showGroups && !item.group && items[index - 1]?.group ? "tenant-sidebar-separated" : undefined}>
                     {heading && <p className="tenant-sidebar-group" aria-hidden="true">{heading}</p>}
                     {item.to ? (
                       <Link

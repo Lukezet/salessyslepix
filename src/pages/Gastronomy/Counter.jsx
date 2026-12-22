@@ -131,6 +131,7 @@ export default function Counter() {
   </div>;
 
   return <div className="space-y-3">
+    <h1 className="text-2xl font-bold">Mostrador</h1>
     {noCash && <p id="gx-nocash" role="status" className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">No hay caja abierta, así que todavía no se puede cobrar. <Link className="font-semibold underline" to="caja">Ir a Caja</Link></p>}
     {lastSale && <p role="status" className="rounded-xl border border-emerald-400 bg-emerald-50 p-3 text-sm text-emerald-900">
       Pedido #{lastSale.id} enviado a cocina{lastSale.payments.length > 0 && ` y cobrado${lastSale.change > 0 ? ` · vuelto ${formatPrice(lastSale.change)}` : ""}`}.{" "}

@@ -30,7 +30,7 @@ export default function GastronomyLayout() {
   else body = <Outlet context={{ print }} />;
 
   return <div className="gx tenant-product tenant-admin"><section className="admin-premium"><div className="admin-shell space-y-4">
-    {enabled && <nav aria-label="Gastronomía" className="flex flex-wrap gap-1 border-b border-slate-300">
+    {enabled && <nav aria-label="Gastronomía" className="flex flex-wrap gap-1 border-b border-slate-300 lg:hidden">
       {tabs.map((tab) => <NavLink key={tab.label} end to={tab.key ? `${base}/${tab.key}` : base} className="gx-tab">{tab.label}</NavLink>)}
     </nav>}
     {body}

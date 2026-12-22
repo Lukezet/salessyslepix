@@ -162,7 +162,7 @@
   }
   .tenant-sidebar-item svg { width: 22px; height: 22px; flex: none; }
   .tenant-sidebar-item span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tenant-sidebar-item:hover:not(:disabled) { background: color-mix(in srgb, var(--tenant-color-on-primary) 12%, transparent); }
+  .tenant-sidebar-item:hover:not(:disabled, [aria-current="page"], .active) { background: color-mix(in srgb, var(--tenant-color-on-primary) 12%, transparent); }
   .tenant-sidebar-item:focus-visible, .tenant-sidebar-menu :is(a, button):focus-visible { outline: 2px solid var(--tenant-color-on-primary); outline-offset: -2px; }
   .tenant-sidebar-item:disabled { cursor: not-allowed; opacity: .6; }
   .tenant-sidebar-item[aria-current="page"], .tenant-sidebar-item.active {
@@ -171,6 +171,7 @@
   .tenant-sidebar-item[aria-current="page"]:focus-visible, .tenant-sidebar-item.active:focus-visible { outline-color: var(--tenant-nav-active-text); }
   .tenant-sidebar-count { min-width: 1.4rem; border-radius: 999px; padding: 0 .4rem; background: var(--tenant-color-on-primary); color: var(--tenant-color-primary); font-size: .75rem; line-height: 1.4rem; text-align: center; }
   .tenant-sidebar-group { margin: 0; padding: .9rem .75rem .35rem; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--tenant-color-on-primary) 82%, var(--tenant-color-primary)); }
+  .tenant-sidebar-separated { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid color-mix(in srgb, var(--tenant-color-on-primary) 28%, transparent); }
   .tenant-sidebar-account { position: relative; flex: none; margin: .5rem .5rem 0; padding: .5rem 0; border-top: 1px solid color-mix(in srgb, var(--tenant-color-on-primary) 28%, transparent); }
   .tenant-sidebar-menu { position: absolute; left: 0; right: 0; bottom: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: .6rem; background: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.3); }
   .tenant-sidebar-menu :is(a, button) { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; color: #171717; font-size: .85rem; text-align: left; }
