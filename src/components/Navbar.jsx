@@ -1,7 +1,7 @@
 import { moduleDictionary } from "../services/moduleDictionary";
 import GuideButton from "./guides/GuideButton";
 // Navbar.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   NavLink,
@@ -32,6 +32,11 @@ export default function Navbar() {
   const [agentScheduleOpen, setAgentScheduleOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [term, setTerm] = useState("");
+  const searchToggle = useRef(null);
+  const mobileSearch = useRef(null);
+  useEffect(() => {
+    if (searchOpen) mobileSearch.current?.querySelector("input")?.focus();
+  }, [searchOpen]);
   const location = useLocation();
   const { clientSlug } = useParams();
   const isAuth = useAuth((s) => s.isAuthenticated);
@@ -397,6 +402,7 @@ export default function Navbar() {
             <div className="flex h-14 min-w-0 items-center gap-1 px-3">
               <div className="mr-auto min-w-0">{brand}</div>
               <button
+                ref={searchToggle}
                 type="button"
                 aria-label="Buscar"
                 aria-expanded={searchOpen}
@@ -425,7 +431,20 @@ export default function Navbar() {
                 {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
               </button>
             </div>
-            {searchOpen && <div id="mobile-search" className="px-3 pb-3">{searchForm}</div>}
+            {searchOpen && (
+              <div
+                id="mobile-search"
+                ref={mobileSearch}
+                className="px-3 pb-3"
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return;
+                  setSearchOpen(false);
+                  searchToggle.current?.focus();
+                }}
+              >
+                {searchForm}
+              </div>
+            )}
 
             <div
               id="mobile-menu"
