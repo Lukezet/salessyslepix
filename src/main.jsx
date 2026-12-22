@@ -17,6 +17,7 @@ const CollectionsLayout = lazy(() => import("./pages/Collections/CollectionsLayo
 const CollectionsHome = lazy(() => import("./pages/Collections/Home"));
 const CollectionsDue = lazy(() => import("./pages/Collections/Due"));
 const CollectionsCustomers = lazy(() => import("./pages/Collections/Customers"));
+const CollectionsNotices = lazy(() => import("./pages/Collections/Notices"));
 const CollectionsLoans = lazy(() => import("./pages/Collections/Loans"));
 const CollectionsLoanForm = lazy(() => import("./pages/Collections/LoanForm"));
 const CollectionsLoanDetail = lazy(() => import("./pages/Collections/LoanDetail"));
@@ -108,6 +109,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           <Route path="cobrar" element={<CollectionsDue />} />
           <Route path="clientes" element={<CollectionsCustomers />} />
           <Route path="prestamos" element={<CollectionsLoans />} />
+          <Route path="avisos" element={<CollectionsNotices />} />
           <Route path="prestamos/nuevo" element={<CollectionsLoanForm />} />
           <Route path="prestamos/:id" element={<CollectionsLoanDetail />} />
           <Route path="prestamos/:id/editar" element={<CollectionsLoanForm />} />

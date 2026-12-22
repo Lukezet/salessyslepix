@@ -15,7 +15,7 @@ export default function CollectionsLayout() {
 
   const base = `/${clientSlug}/cobranzas`;
   const rest = pathname.replace(/\/$/, "").slice(base.length);
-  const managerOnly = rest === "" || /\/(nuevo|editar|duplicar)$/.test(rest);
+  const managerOnly = rest === "" || /\/(nuevo|editar|duplicar|avisos)$/.test(rest);
   const tabs = COLLECTIONS_TABS.filter((tab) => hasPermission(session, tab.permission));
 
   let body;

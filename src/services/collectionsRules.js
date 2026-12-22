@@ -10,6 +10,7 @@ export const COLLECTIONS_TABS = [
   { key: "clientes", label: "Clientes", permission: "collections.collect" },
   { key: "prestamos", label: "Préstamos", permission: "collections.collect" },
   { key: "prestamos/nuevo", label: "Nuevo préstamo", permission: "collections.manage" },
+  { key: "avisos", label: "Avisos", permission: "collections.manage" },
 ];
 
 export const FREQUENCIES = { daily: "Diaria", weekly: "Semanal", fortnightly: "Quincenal", monthly: "Mensual" };
@@ -22,6 +23,9 @@ export const INTEREST_MODES = {
 };
 export const LOAN_STATUSES = { active: "Al día", overdue: "Con atraso", paid: "Pagado" };
 export const INSTALLMENT_STATUSES = { paid: "Pagada", partial: "Parcial", overdue: "Vencida", pending: "Pendiente" };
+
+export const NOTICE_KINDS = { upcoming: "Por vencer", overdue: "Intimación de pago" };
+export const NOTICE_STATUSES = { sending: "Enviando", sent: "Enviado", failed: "No se pudo enviar" };
 
 export const FORMULA_VARIABLES = [
   ["monto", "lo que prestás"],
@@ -64,7 +68,7 @@ export function collectionsLanding({ session, clientSlug, preview, features, tab
   return hasPublicModules && !isOnlyCollector(session.roles) ? null : tabs[0].to;
 }
 
-export const emptyCustomer = () => ({ number: "", name: "", documentNumber: "", phone: "", address: "" });
+export const emptyCustomer = () => ({ number: "", name: "", documentNumber: "", phone: "", address: "", email: "" });
 
 export function emptyLoanForm(defaults, today = argentinaToday()) {
   return {
@@ -133,6 +137,7 @@ export function customerPayload(customer) {
     documentNumber: text(customer.documentNumber),
     phone: text(customer.phone),
     address: text(customer.address),
+    email: text(customer.email),
   };
 }
 
@@ -148,3 +153,24 @@ export function buildLoanPayload(form, requestKey) {
     requestKey,
   };
 }
+
+export const noticeSummary = (notice) => [
+  NOTICE_KINDS[notice.kind] ?? notice.kind, formatDay(notice.sentOn), notice.email, formatPrice(notice.amount),
+  NOTICE_STATUSES[notice.status] ?? notice.status, notice.automatic ? "automático" : "manual",
+].join(" · ");
+
+// Por qué no se puede enviar, o "" si se puede. El servidor vuelve a validar.
+export function noticeBlock(loan) {
+  if (!loan.customer.email) return "El cliente no tiene correo electrónico cargado.";
+  return loan.pending > 0 ? "" : "El préstamo no tiene saldo por cobrar.";
+}
+
+// El servidor responde 200 aunque el correo falle: el aviso más nuevo lo dice.
+export const noticeFailure = (loan) =>
+  (loan.notices?.[0]?.status === "failed" ? "El correo no se pudo enviar. Revisá la dirección del cliente y probá de nuevo." : "");
+
+export const settingsPayload = (form) => ({
+  remindersEnabled: form.remindersEnabled,
+  daysBefore: Number(form.daysBefore),
+  overdueEveryDays: Number(form.overdueEveryDays),
+});

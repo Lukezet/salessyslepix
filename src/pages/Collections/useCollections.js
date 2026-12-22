@@ -1,4 +1,4 @@
-import { CalendarCheck, FilePlus, HandCoins, House, Users } from "lucide-react";
+import { Bell, CalendarCheck, FilePlus, HandCoins, House, Users } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../../store/auth";
 import { useCollectionsEnabled, useTenantConfig } from "../../store/tenantConfig";
@@ -6,7 +6,7 @@ import { hasPermission } from "../../services/permissions";
 import { isVisitorPreview } from "../../utils/visitorPreview";
 import { COLLECTIONS_TABS, collectionsLanding, isOnlyCollector } from "../../services/collectionsRules";
 
-const TAB_ICONS = { "": House, cobrar: CalendarCheck, clientes: Users, prestamos: HandCoins, "prestamos/nuevo": FilePlus };
+const TAB_ICONS = { "": House, cobrar: CalendarCheck, clientes: Users, prestamos: HandCoins, "prestamos/nuevo": FilePlus, avisos: Bell };
 
 // Pestañas visibles: módulo activo en la empresa ya cargada y permiso de cada pantalla.
 export function useCollectionsTabs(slug, active) {

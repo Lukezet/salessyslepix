@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agreedInterest, balanceToPrefill, buildLoanPayload, buildTerms, canQuote, collectionsLanding, emptyLoanForm, formatCustomerNumber, formatDay, loanFormFrom, percentToAmount } from "./collectionsRules.js";
+import { COLLECTIONS_TABS, agreedInterest, customerPayload, emptyCustomer, noticeBlock, noticeFailure, noticeSummary, settingsPayload, balanceToPrefill, buildLoanPayload, buildTerms, canQuote, collectionsLanding, emptyLoanForm, formatCustomerNumber, formatDay, loanFormFrom, percentToAmount } from "./collectionsRules.js";
 
 const form = {
   ...emptyLoanForm(undefined, "2026-12-22"),
@@ -52,8 +52,8 @@ test("no se cotiza hasta tener los datos del modo", () => {
 });
 
 test("el alta lleva un cliente existente o uno nuevo, nunca los dos", () => {
-  const nuevo = buildLoanPayload({ ...form, customer: { number: "7", name: " Ana ", documentNumber: "", phone: "", address: "" } }, "k1");
-  assert.deepEqual(nuevo.customer, { number: 7, name: "Ana", documentNumber: null, phone: null, address: null });
+  const nuevo = buildLoanPayload({ ...form, customer: { number: "7", name: " Ana ", documentNumber: "", phone: "", address: "", email: "" } }, "k1");
+  assert.deepEqual(nuevo.customer, { number: 7, name: "Ana", documentNumber: null, phone: null, address: null, email: null });
   assert.equal("customerId" in nuevo, false);
   assert.equal("firstDueDate" in nuevo, false);
   assert.equal(nuevo.requestKey, "k1");
@@ -102,4 +102,35 @@ test("desde el inicio del portal sólo se manda a Cobranzas a quien corresponde"
     assert.equal(go({ features: { [key]: true }, session: collector }), "/presta/cobranzas");
     assert.equal(go({ features: { [key]: true }, session: { ...session, roles: ["Collector", "Cashier"] } }), null);
   }
+});
+
+test("el correo del cliente viaja al guardar y vacío es null", () => {
+  assert.equal(emptyCustomer().email, "");
+  assert.equal(customerPayload({ ...emptyCustomer(), name: "Ana", email: " ana@x.com " }).email, "ana@x.com");
+  assert.equal(customerPayload({ ...emptyCustomer(), name: "Ana", email: "  " }).email, null);
+});
+
+test("el historial describe cada aviso", () => {
+  const notice = { kind: "overdue", status: "sent", email: "ana@x.com", amount: 1250.5, sentOn: "2026-12-22", automatic: true };
+  const summary = (over) => noticeSummary({ ...notice, ...over }).replace(/\u00a0/g, " ");
+  assert.equal(summary(), "Intimación de pago · 22/12/2026 · ana@x.com · $ 1.250,50 · Enviado · automático");
+  assert.equal(summary({ kind: "upcoming", status: "failed", automatic: false }), "Por vencer · 22/12/2026 · ana@x.com · $ 1.250,50 · No se pudo enviar · manual");
+});
+
+test("sólo se puede enviar un aviso con correo y saldo", () => {
+  const loan = { customer: { email: "ana@x.com" }, pending: 100 };
+  assert.equal(noticeBlock(loan), "");
+  assert.match(noticeBlock({ ...loan, customer: {} }), /correo/);
+  assert.match(noticeBlock({ ...loan, pending: 0 }), /saldo/);
+});
+
+test("un aviso que quedó fallido se informa aunque el servidor responda bien", () => {
+  assert.match(noticeFailure({ notices: [{ status: "failed" }, { status: "sent" }] }), /no se pudo enviar/i);
+  assert.equal(noticeFailure({ notices: [{ status: "sent" }, { status: "failed" }] }), "");
+});
+
+test("la configuración envía números y la pestaña Avisos es de quien administra", () => {
+  assert.deepEqual(settingsPayload({ remindersEnabled: true, daysBefore: "0", overdueEveryDays: "7", mailConfigured: false }),
+    { remindersEnabled: true, daysBefore: 0, overdueEveryDays: 7 });
+  assert.equal(COLLECTIONS_TABS.find((tab) => tab.key === "avisos").permission, "collections.manage");
 });

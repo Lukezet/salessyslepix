@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import Modal from "../Gastronomy/Modal";
 import MoneyInput from "../../components/MoneyInput";
-import { deleteInstallment, deleteLoan, getLoan, saveInstallment, voidPayment } from "../../services/collections";
-import { FREQUENCIES, INSTALLMENT_STATUSES, agreedInterest, formatCustomerNumber, formatDay, percentToAmount } from "../../services/collectionsRules";
+import { deleteInstallment, deleteLoan, getLoan, saveInstallment, sendNotice, voidPayment } from "../../services/collections";
+import { FREQUENCIES, INSTALLMENT_STATUSES, agreedInterest, formatCustomerNumber, formatDay, noticeBlock, noticeFailure, noticeSummary, percentToAmount } from "../../services/collectionsRules";
 import { formatPrice } from "../../utils/format";
 import PaymentModal from "./PaymentModal";
 import { Field, LoadState, inputClass, useLoad } from "./shared";
@@ -17,10 +17,10 @@ export default function LoanDetail() {
   return <LoadState {...loan}>{loan.data && <Detail loan={loan.data} onChange={loan.replace} />}</LoadState>;
 }
 
-function Person({ title, name, document, address, phone }) {
+function Person({ title, name, document, address, phone, email }) {
   return <div className={CARD}>
     <h2 className="font-bold">{title}</h2>
-    {name ? <p>{name}{document && `, DNI ${document}`}{address && `, con domicilio en ${address}`}{phone && `. Tel. ${phone}`}</p> : <p className="text-slate-600">Sin datos.</p>}
+    {name ? <p className="break-words">{name}{document && `, DNI ${document}`}{address && `, con domicilio en ${address}`}{phone && `. Tel. ${phone}`}{email && `. Correo: ${email}`}</p> : <p className="text-slate-600">Sin datos.</p>}
   </div>;
 }
 
@@ -31,15 +31,30 @@ function Detail({ loan, onChange }) {
   const [editing, setEditing] = useState(null); // cuota, o {} para agregar
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [noticeError, setNoticeError] = useState("");
+  const [noticeSent, setNoticeSent] = useState("");
   const { customer, schedule, payments } = loan;
 
-  const run = async (question, action) => {
+  const run = async (question, action, report = setError) => {
     if (!window.confirm(question)) return;
-    setBusy(true); setError("");
+    setBusy(true); report("");
     try { await action(); }
-    catch (cause) { setError(cause.message || "No se pudo completar la acción."); }
+    catch (cause) { report(cause.message || "No se pudo completar la acción."); }
     finally { setBusy(false); }
   };
+
+  const blocked = noticeBlock(loan);
+  const send = () => run(`¿Enviar un aviso por correo a ${customer.email}?`, async () => {
+    setSending(true); setNoticeSent("");
+    try {
+      const detail = await sendNotice(loan.id);
+      onChange(detail);
+      const failure = noticeFailure(detail);
+      if (failure) setNoticeError(failure);
+      else setNoticeSent(`Aviso enviado a ${customer.email}.`);
+    } finally { setSending(false); }
+  }, setNoticeError);
 
   // Lo comparten las tarjetas (teléfono) y la tabla (desde sm).
   const statusClass = (item) => (item.status === "overdue" ? "font-bold text-red-700" : "");
@@ -64,7 +79,7 @@ function Detail({ loan, onChange }) {
     <Link className="underline" to={`${base}/prestamos?cliente=${customer.id}`}>Ver todos los préstamos de este cliente</Link>
 
     <div className="grid gap-3 md:grid-cols-2">
-      <Person title="Cliente" name={customer.name} document={customer.documentNumber} address={customer.address} phone={customer.phone} />
+      <Person title="Cliente" name={customer.name} document={customer.documentNumber} address={customer.address} phone={customer.phone} email={customer.email} />
       <Person title="Garante" name={loan.guarantorName} document={loan.guarantorDocument} address={loan.guarantorAddress} phone={loan.guarantorPhone} />
     </div>
 
@@ -117,6 +132,19 @@ function Detail({ loan, onChange }) {
           {payment.voided ? <span className="font-semibold text-red-700">Anulado</span>
             : canManage && <button type="button" className={BUTTON} disabled={busy} onClick={() => run(`¿Seguro que querés anular el pago de ${formatPrice(payment.amount)}?`, async () => onChange(await voidPayment(loan.id, payment.id)))}>Anular</button>}
         </li>)}
+      </ul>}
+    </section>
+
+    <section className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">Avisos</h2>
+        {canManage && <button type="button" className={BUTTON} disabled={busy || Boolean(blocked)} aria-describedby={blocked ? "notice-blocked" : undefined} onClick={send}>{sending ? "Enviando…" : "Enviar aviso por correo"}</button>}
+      </div>
+      {canManage && blocked && <p id="notice-blocked" className="text-sm text-slate-600">{blocked}</p>}
+      {noticeError && <p role="alert" className="text-red-700">{noticeError}</p>}
+      {noticeSent && <p role="status" className="text-sm">{noticeSent}</p>}
+      {!loan.notices?.length ? <p className={`${CARD} text-slate-600`}>Todavía no se enviaron avisos.</p> : <ul className="space-y-2">
+        {loan.notices.map((notice) => <li key={notice.id} className={`${CARD} break-words text-sm ${notice.status === "failed" ? "text-red-700" : ""}`}>{noticeSummary(notice)}</li>)}
       </ul>}
     </section>
 

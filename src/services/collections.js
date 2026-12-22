@@ -5,6 +5,9 @@ const data = async (request) => (await request).data;
 
 export const getSummary = () => data(axiosClient.get(`${base}/summary`));
 export const getDue = () => data(axiosClient.get(`${base}/due`));
+export const getSettings = () => data(axiosClient.get(`${base}/settings`));
+export const saveSettings = (settings) => data(axiosClient.put(`${base}/settings`, settings));
+export const sendNotice = (loanId) => data(axiosClient.post(`${base}/loans/${loanId}/notices`));
 export const getCustomers = (params) => data(axiosClient.get(`${base}/customers`, { params }));
 export const updateCustomer = (id, customer) => data(axiosClient.put(`${base}/customers/${id}`, customer));
 export const getLoans = (params) => data(axiosClient.get(`${base}/loans`, { params }));

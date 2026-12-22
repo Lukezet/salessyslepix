@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import Modal from "../Gastronomy/Modal";
 import { getCustomers, updateCustomer } from "../../services/collections";
-import { customerPayload, formatCustomerNumber } from "../../services/collectionsRules";
+import { customerPayload, emptyCustomer, formatCustomerNumber } from "../../services/collectionsRules";
 import { formatPrice } from "../../utils/format";
 import CustomerFields from "./CustomerFields";
 import { LoadState, Pager, inputClass, useLoad } from "./shared";
@@ -45,7 +45,7 @@ export default function Customers() {
 }
 
 function CustomerModal({ customer, onSaved, onClose }) {
-  const [form, setForm] = useState(() => Object.fromEntries(["number", "name", "documentNumber", "phone", "address"].map((key) => [key, String(customer[key] ?? "")])));
+  const [form, setForm] = useState(() => Object.fromEntries(Object.keys(emptyCustomer()).map((key) => [key, String(customer[key] ?? "")])));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submit = async (event) => {
