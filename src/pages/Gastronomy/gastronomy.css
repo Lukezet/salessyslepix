@@ -43,9 +43,12 @@
 .gx-print { display: none; }
 @media print {
   @page { size: 80mm auto; margin: 0; }
-  body * { visibility: hidden !important; }
-  .gx-print, .gx-print * { visibility: visible !important; }
-  .gx-print { display: block; position: fixed; left: 0; top: 0; width: 72mm; padding: 4mm; background: #fff; color: #000; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; }
+  /* display, no visibility: lo oculto no debe ocupar hojas. :has evita afectar otras pantallas. */
+  body:has(> .gx-print) > :not(.gx-print) { display: none !important; }
+  html:has(.gx-print), body:has(> .gx-print) { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  .gx-print { display: block; width: 72mm; padding: 4mm; background: #fff; color: #000; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; }
+  .gx-print > div { break-inside: avoid; }
+  .gx-print .combo { padding-left: 4mm; font-size: 13px; font-weight: 400; }
   .gx-print h1 { font-size: 15px; margin: 0 0 2mm; text-align: center; }
   .gx-print hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
   .gx-print .row { display: flex; justify-content: space-between; gap: 4mm; }

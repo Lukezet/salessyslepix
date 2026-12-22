@@ -88,6 +88,9 @@ export function tableDue(total, paid, discountPercent = 0) {
   return { discount, due: Math.max(0, round2(total - discount - paid)) };
 }
 
+// combo trae cantidades por unidad de promo; se muestran las totales del renglón.
+export const comboContents = ({ quantity, combo }) => (combo ?? []).map((item) => ({ name: item.name, quantity: quantity * item.quantity }));
+
 // Junta las líneas iguales de todas las rondas para la precuenta y el ticket.
 export function mergeRoundLines(rounds) {
   const merged = new Map();

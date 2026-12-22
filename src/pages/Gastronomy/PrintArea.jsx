@@ -1,14 +1,17 @@
+import { createPortal } from "react-dom";
 import { formatPrice } from "../../utils/format";
 import { formatDateTime } from "../../utils/formatDateTime";
 import { channelLabel } from "../../services/gastronomy";
+import ComboContents from "./ComboContents";
 
 const Row = ({ left, right, className }) => <div className={`row ${className ?? ""}`}><span>{left}</span><span>{right}</span></div>;
 
 // Bloque 80 mm: comanda de cocina, precuenta, ticket no fiscal o resumen de caja. Se muestra sólo al imprimir.
+// Va directo en <body> para poder sacar el resto de la página del flujo al imprimir.
 export default function PrintArea({ job, company }) {
   if (!job) return null;
   const { kind, data } = job;
-  return <div className="gx-print" aria-hidden="true">
+  return createPortal(<div className="gx-print" aria-hidden="true">
     <h1>{company}</h1>
     {kind === "comanda" && <>
       <Row className="big" left={`COMANDA #${data.id}`} right={channelLabel(data.channel)} />
@@ -18,7 +21,7 @@ export default function PrintArea({ job, company }) {
       {data.customerPhone && <div>Tel. {data.customerPhone}</div>}
       {data.customerAddress && <div>{data.customerAddress}</div>}
       <hr />
-      {data.details.map((line, index) => <div key={index} className="big">{line.quantity}× {line.name}{line.note && <div style={{ fontSize: 12, fontWeight: 400 }}>→ {line.note}</div>}</div>)}
+      {data.details.map((line, index) => <div key={index} className="big">{line.quantity}× {line.name}<ComboContents line={line} className="combo" />{line.note && <div style={{ fontSize: 12, fontWeight: 400 }}>→ {line.note}</div>}</div>)}
       {data.notes && <><hr /><div>{data.notes}</div></>}
     </>}
     {kind === "ticket" && <>
@@ -50,5 +53,5 @@ export default function PrintArea({ job, company }) {
       {data.methods.map((m) => <div key={m.method}><div>{m.method}</div><Row left={`Sistema ${formatPrice(m.expected)}`} right={`Contado ${formatPrice(m.counted)}`} /><Row left="Diferencia" right={formatPrice(m.difference)} /></div>)}
       {data.note && <><hr /><div>{data.note}</div></>}
     </>}
-  </div>;
+  </div>, document.body);
 }
