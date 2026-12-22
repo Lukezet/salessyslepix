@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment, chargeAmounts, fillTyped, arqueoMethods, DEFAULT_PAYMENT_SETTINGS, activeTotal, argentinaToday, costsSheets, formatDay, formatQuantity, formatUnitCost, periodDays, productResults, profitBreakdown, resultsSheets, salesChange, shareOfSales, receiptFormula, receiptMissing, receiptPayload, receiptQuantity, receiptTotals } from "./gastronomyRules.js";
+import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment, chargeAmounts, fillTyped, arqueoMethods, DEFAULT_PAYMENT_SETTINGS, activeTotal, argentinaToday, costsSheets, formatDay, formatQuantity, formatUnitCost, periodDays, productResults, profitBreakdown, resultsSheets, salesChange, shareOfSales, receiptFormula, receiptMissing, receiptPayload, receiptQuantity, receiptTotals, comboContents } from "./gastronomyRules.js";
 
 test("el total aplica descuento sólo a los ítems y suma el envío", () => {
   const items = [{ price: 9800, quantity: 2 }, { price: 5600, quantity: 1 }];
@@ -223,4 +223,11 @@ test("registrar un comprobante repetido solo se pide al confirmarlo", () => {
   assert.equal("allowRepeated" in receiptPayload("clave-123", "", "", []), false);
   assert.equal("allowRepeated" in receiptPayload("clave-123", "", "", [], false), false);
   assert.equal(receiptPayload("clave-123", "", "", [], true).allowRepeated, true);
+});
+
+test("el contenido de una promo se muestra con las cantidades totales del renglón", () => {
+  const combo = [{ name: "Doble cheddar", quantity: 2 }, { name: "Papas", quantity: 1 }];
+  assert.deepEqual(comboContents({ quantity: 3, combo }), [{ name: "Doble cheddar", quantity: 6 }, { name: "Papas", quantity: 3 }]);
+  assert.deepEqual(comboContents({ quantity: 2, combo: null }), []);
+  assert.deepEqual(comboContents({ quantity: 2 }), []);
 });

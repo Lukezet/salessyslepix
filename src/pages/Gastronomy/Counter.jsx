@@ -79,7 +79,10 @@ export default function Counter() {
     const sale = {
       id: order.id, channel, createdAt: new Date().toISOString(), customerName: customer.name, customerPhone: customer.phone,
       customerAddress: customer.address, totals, payments: payments ?? [], change: 0,
-      details: lines.map((line) => ({ name: line.name, quantity: line.quantity, price: line.price, note: line.note })),
+      details: lines.map((line) => ({
+        name: line.name, quantity: line.quantity, price: line.price, note: line.note,
+        combo: order.details?.find((detail) => detail.productVariantId === line.variantId)?.combo,
+      })),
     };
     setLines([]); setCustomer(EMPTY_CUSTOMER); setSuggestions([]); setFee(""); setDiscount(""); setSheetOpen(false); setError(""); request.current = null;
     setLastSale(sale);
