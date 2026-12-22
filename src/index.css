@@ -99,36 +99,16 @@
   background-color: var(--tenant-color-primary);
   color: var(--tenant-color-on-primary);
 }
-.tenant-nav > * {
-  align-self: stretch;
-  display: inline-flex;
-  align-items: center;
-  position: relative;
-  min-height: 0;
-  padding: 0 .6rem;
-  transition: opacity .15s ease, background .15s ease;
-}
-.tenant-nav > * + * { margin-left: .8rem; }
-.tenant-nav > * + *::before {
-  content: "";
-  position: absolute;
-  left: -.4rem;
-  top: .45rem;
-  bottom: .45rem;
-  width: 1px;
-  background: color-mix(in srgb, currentColor 28%, transparent);
-}
-/* El botón de cuenta es más bajo para quedar dentro de la barra. Su divisor
-   conserva la altura de los enlaces que ocupan todo el navbar. */
-.tenant-nav > .tenant-account-action::before {
-  left: -.5rem;
-  top: -1px;
-  bottom: -1px;
-}
-.tenant-nav > *:hover {
-  background: transparent;
-  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--tenant-color-on-primary) 68%, transparent);
-}
+/* Marca del cliente: logo completo o, sin logo, iniciales + nombre. */
+.tenant-brand { display: flex; min-width: 0; align-items: center; gap: .6rem; transition: transform .15s ease; }
+.tenant-brand:active { transform: scale(.97); }
+.tenant-brand img { height: 2.25rem; max-width: 10rem; object-fit: contain; object-position: left; }
+.tenant-brand-initials { display: grid; width: 2.25rem; height: 2.25rem; flex: none; place-items: center; border-radius: .6rem; background: var(--tenant-color-on-primary); color: var(--tenant-color-primary); font-size: .9rem; font-weight: 800; letter-spacing: .02em; }
+.tenant-brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.tenant-bar-button { display: inline-flex; width: 2.75rem; height: 2.75rem; flex: none; align-items: center; justify-content: center; border-radius: .5rem; transition: background .15s ease; }
+.tenant-bar-button:hover { background: color-mix(in srgb, var(--tenant-color-on-primary) 12%, transparent); }
+.tenant-bar-button:focus-visible { outline: 2px solid var(--tenant-color-on-primary); outline-offset: -2px; }
+.tenant-bar-button svg { width: 1.6rem; height: 1.6rem; }
 /* Opción del menú móvil: hover y foco invierten los colores del tenant (legible en barras claras y oscuras). */
 .mobile-nav-item { padding: .5rem; border-radius: 9999px 0 0 9999px; transition: background .15s ease, color .15s ease; }
 .mobile-nav-item:hover:not(:disabled), .mobile-nav-item:focus-visible {
@@ -138,9 +118,6 @@
   outline-offset: -2px;
 }
 .admin-navbar .mobile-nav-item:hover:not(:disabled), .admin-navbar .mobile-nav-item:focus-visible { background: #e2e8f0; color: #0b1728; outline-color: #7dd3fc; }
-.tenant-nav { align-self: stretch; }
-.tenant-nav > div { display: inline-flex; align-items: center; gap: .5rem; }
-.tenant-nav > div:hover { background: transparent; box-shadow: none; }
 
 /* Indicador compacto de cotización: adopta la identidad del portal sin competir
    con la navegación principal. */
@@ -161,37 +138,43 @@
 .tenant-usd-trigger:hover > b { opacity: .88; }
 .tenant-usd-trigger:focus-visible { outline: 2px solid var(--tenant-color-on-primary); outline-offset: 2px; }
 
-/* Riel lateral del personal: neutro en todos los clientes; solo la marca activa usa el color del cliente.
-   Regla de contraste: la línea activa es el primario aclarado 45 % hacia blanco (con #030201 queda ≈3,6:1 sobre el riel). */
-.staff-rail { display: none; }
-@media (min-width: 1280px) {
-  .tenant-portal:has(.staff-rail) { padding-left: 56px; }
-  .staff-rail {
-    position: fixed; inset: 0 auto 0 0; z-index: 1100; display: flex; flex-direction: column; width: 56px;
-    overflow: hidden; padding: .5rem 0; background: #1d1d1f; color: #f5f5f7; transition: width .18s ease, box-shadow .18s ease;
+/* Menú lateral de escritorio (≥ lg): fijo y siempre abierto, con la marca del cliente. */
+.tenant-sidebar { display: none; }
+@media (min-width: 1024px) {
+  .tenant-portal:has(.tenant-sidebar) { padding-left: 15rem; }
+  .tenant-sidebar {
+    position: fixed; inset: 0 auto 0 0; z-index: 1100; display: flex; flex-direction: column; width: 15rem;
+    background: var(--tenant-color-primary); color: var(--tenant-color-on-primary);
   }
-  .staff-rail:hover, .staff-rail:focus-within { width: 208px; box-shadow: 8px 0 24px rgba(0,0,0,.28); }
-  .staff-rail ul { flex: 1; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
-  .staff-rail-item {
-    position: relative; display: flex; width: 100%; height: 44px; align-items: center; gap: 1rem; padding: 0 1rem;
-    white-space: nowrap; font-size: .9rem; font-weight: 600; color: inherit; text-align: left; cursor: pointer;
+  .tenant-sidebar-brand { flex: none; padding: 1rem; }
+  .tenant-sidebar .tenant-brand img { height: auto; max-height: 3.5rem; max-width: 100%; }
+  .tenant-sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 0 .5rem; }
+  .tenant-sidebar ul { margin: 0; padding: 0; list-style: none; }
+  .tenant-sidebar-tools { display: flex; flex-direction: column; gap: .5rem; padding-bottom: .5rem; }
+  .tenant-sidebar-tools > form { padding: 0 .25rem; }
+  .tenant-sidebar-tools > .relative { padding: 0 .25rem; }
+  .tenant-sidebar .tenant-usd-popover { position: static; width: 100%; margin-top: .5rem; }
+  .tenant-sidebar-item {
+    display: flex; width: 100%; height: 44px; align-items: center; gap: .75rem; padding: 0 .75rem; border-radius: .5rem;
+    font-size: .9rem; font-weight: 600; color: inherit; text-align: left; cursor: pointer; transition: background .15s ease;
   }
-  .staff-rail-item svg { width: 24px; height: 24px; flex: none; }
-  .staff-rail-item span { overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .12s ease; }
-  .staff-rail:hover .staff-rail-item span, .staff-rail:focus-within .staff-rail-item span { opacity: 1; }
-  .staff-rail-item:hover { background: rgba(255,255,255,.08); }
-  .staff-rail-item:focus-visible, .staff-rail-menu :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-  .staff-rail-item[aria-current="page"] {
-    background: color-mix(in srgb, var(--tenant-rail-accent, #fff) 30%, #1d1d1f); color: #fff;
-    box-shadow: inset 3px 0 0 var(--tenant-rail-accent, #fff);
+  .tenant-sidebar-item svg { width: 22px; height: 22px; flex: none; }
+  .tenant-sidebar-item span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tenant-sidebar-item:hover:not(:disabled) { background: color-mix(in srgb, var(--tenant-color-on-primary) 12%, transparent); }
+  .tenant-sidebar-item:focus-visible, .tenant-sidebar-menu :is(a, button):focus-visible { outline: 2px solid var(--tenant-color-on-primary); outline-offset: -2px; }
+  .tenant-sidebar-item:disabled { cursor: not-allowed; opacity: .6; }
+  .tenant-sidebar-item[aria-current="page"], .tenant-sidebar-item.active {
+    background: var(--tenant-nav-active-bg); color: var(--tenant-nav-active-text);
   }
-  .staff-rail-group { height: 0; margin: 0; overflow: hidden; padding: 0 1rem; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #a1a1a6; opacity: 0; transition: opacity .12s ease; white-space: nowrap; }
-  .staff-rail:hover .staff-rail-group, .staff-rail:focus-within .staff-rail-group { height: 1.6rem; padding-top: .55rem; opacity: 1; }
-  .staff-rail-account { position: relative; border-top: 1px solid rgba(255,255,255,.14); padding-top: .5rem; }
-  .staff-rail-menu { position: absolute; left: .5rem; bottom: 100%; display: flex; width: 12rem; flex-direction: column; overflow: hidden; border-radius: .6rem; background: #1d1d1f; box-shadow: 0 10px 28px rgba(0,0,0,.4); }
-  .staff-rail-menu :is(a, button) { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; color: #f5f5f7; font-size: .85rem; text-align: left; }
-  .staff-rail-menu :is(a, button):hover { background: rgba(255,255,255,.1); }
-  .staff-rail-menu svg { width: 18px; height: 18px; }
+  .tenant-sidebar-item[aria-current="page"]:focus-visible, .tenant-sidebar-item.active:focus-visible { outline-color: var(--tenant-nav-active-text); }
+  .tenant-sidebar-count { min-width: 1.4rem; border-radius: 999px; padding: 0 .4rem; background: var(--tenant-color-on-primary); color: var(--tenant-color-primary); font-size: .75rem; line-height: 1.4rem; text-align: center; }
+  .tenant-sidebar-group { margin: 0; padding: .9rem .75rem .35rem; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--tenant-color-on-primary) 82%, var(--tenant-color-primary)); }
+  .tenant-sidebar-account { position: relative; flex: none; margin: .5rem .5rem 0; padding: .5rem 0; border-top: 1px solid color-mix(in srgb, var(--tenant-color-on-primary) 28%, transparent); }
+  .tenant-sidebar-menu { position: absolute; left: 0; right: 0; bottom: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: .6rem; background: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.3); }
+  .tenant-sidebar-menu :is(a, button) { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; color: #171717; font-size: .85rem; text-align: left; }
+  .tenant-sidebar-menu :is(a, button):hover { background: #f3f4f6; }
+  .tenant-sidebar-menu :is(a, button):focus-visible { outline-color: #171717; }
+  .tenant-sidebar-menu svg { width: 18px; height: 18px; }
 }
 .tenant-usd-popover { position: absolute; left: 0; top: 2.85rem; z-index: 40; width: 16rem; overflow: hidden; border: 1px solid rgba(15,23,42,.13); border-radius: 1rem; background: #fff; color: #0f172a; box-shadow: 0 20px 45px rgba(15,23,42,.20); }
 .tenant-usd-heading { display: flex; align-items: center; gap: .65rem; padding: .8rem .85rem; color: var(--tenant-color-on-primary); background: linear-gradient(135deg, var(--tenant-color-primary), color-mix(in srgb, var(--tenant-color-primary) 72%, #111827)); }
