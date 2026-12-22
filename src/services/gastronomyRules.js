@@ -196,12 +196,61 @@ export const resultsSheets = (data, from, to) => [
 const status = (row) => (row.voided ? "Anulado" : "Vigente");
 export const costsSheets = (data) => [
   ["Gastos", data.expenses.map((r) => ({ Fecha: r.date, Categoría: r.category, Detalle: r.detail ?? "", Monto: r.amount, Estado: status(r) }))],
-  ["Compras", data.purchases.map((r) => ({ Fecha: formatDateTime(r.createdAt), Nombre: r.name, Cantidad: r.quantity, Unidad: unitLabel(r.unit, r.quantity), "Total pagado": r.total, "Costo unitario": r.unitCost, Proveedor: r.supplier ?? "", Estado: status(r) }))],
+  ["Compras", data.purchases.map((r) => ({ Fecha: formatDateTime(r.createdAt), Nombre: r.name, Cantidad: r.quantity, Unidad: unitLabel(r.unit, r.quantity), "Total pagado": r.total, "Costo unitario": r.unitCost, Proveedor: r.supplier ?? "", Comprobante: r.documentDate ? formatDay(r.documentDate) : "", Estado: status(r) }))],
   ["Pérdidas", data.losses.map((r) => ({ Fecha: formatDateTime(r.createdAt), Nombre: r.name, Cantidad: r.quantity, Unidad: unitLabel(r.unit, r.quantity), Valor: r.value ?? NO_COST, Motivo: r.reason, Estado: status(r) }))],
 ];
 
 // Importe con signo para las tablas de Resultados.
 export const signedPrice = (amount) => (amount < 0 ? `− ${formatPrice(-amount)}` : formatPrice(amount));
+
+/* ---------- Compras desde un comprobante ---------- */
+
+const MEASURES = { kg: ["peso", 1000], g: ["peso", 1], l: ["volumen", 1000], ml: ["volumen", 1] };
+const convert = (value, from, to) => (MEASURES[from] && MEASURES[to]?.[0] === MEASURES[from][0] ? (value * MEASURES[from][1]) / MEASURES[to][1] : null);
+const isCount = (unit) => !unit || unit === "unidad" || unit === "envase";
+
+function rawQuantity({ quantity, unit, pack, content, contentUnit }, itemUnit) {
+  if (!isCount(unit)) return convert(quantity, unit, itemUnit);
+  if (itemUnit === "unidad") return unit === "envase" && !pack ? null : quantity * (pack ?? 1);
+  return content ? convert(quantity * (pack ?? 1) * content, contentUnit, itemUnit) : null;
+}
+
+// Cantidad leída llevada a la unidad del ítem (3 decimales); null si no se puede saber.
+export function receiptQuantity(line, itemUnit) {
+  if (!(line.quantity > 0)) return null;
+  const raw = rawQuantity(line, String(itemUnit).toLowerCase());
+  return raw === null ? null : Math.round(raw * 1000) / 1000 || null;
+}
+
+// «2 × 60 = 120 unidades»: solo cuando la cantidad sale de un pack o del contenido del envase.
+export function receiptFormula(line, itemUnit) {
+  const result = receiptQuantity(line, itemUnit);
+  if (result === null || !isCount(line.unit)) return "";
+  const unit = String(itemUnit).toLowerCase();
+  const number = (value) => Number(value).toLocaleString("es-AR", { maximumFractionDigits: 3 });
+  const factors = [line.pack && number(line.pack), unit !== "unidad" && `${number(line.content)} ${line.contentUnit}`].filter(Boolean);
+  return factors.length ? `${[number(line.quantity), ...factors].join(" × ")} = ${formatQuantity(result, itemUnit)}` : "";
+}
+
+export function receiptTotals(amounts, total) {
+  const cents = (value) => Math.round((Number(value) || 0) * 100);
+  const sum = amounts.reduce((acc, amount) => acc + cents(amount), 0);
+  return { sum: sum / 100, difference: Number(total) > 0 ? (sum - cents(total)) / 100 : 0 };
+}
+
+// Mismos límites que la carga a mano.
+export function receiptMissing({ variantId, quantity, amount }) {
+  const missing = {};
+  if (!variantId) missing.variantId = "Falta el insumo";
+  if (!(Number(quantity) >= 0.001 && Number(quantity) <= 2147483647)) missing.quantity = "Falta la cantidad";
+  if (!(Number(amount) >= 0.01 && Number(amount) <= 999999999)) missing.amount = "Falta el importe";
+  return missing;
+}
+
+export const receiptPayload = (requestKey, supplier, documentDate, lines) => ({
+  requestKey, supplier: supplier.trim() || null, documentDate: documentDate || null,
+  lines: lines.map((line) => ({ variantId: Number(line.variantId), quantity: Number(line.quantity), total: Number(line.amount), text: line.text || null })),
+});
 
 /* ---------- Importador Fudo: columnas por encabezado ---------- */
 

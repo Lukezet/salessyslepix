@@ -63,6 +63,15 @@ export async function voidExpense(id) {
 export async function addPurchase(purchase, requestKey) {
   await axiosClient.post(`${base}/purchases`, { ...purchase, requestKey });
 }
+// Leer no guarda nada; el servidor puede tardar hasta un minuto.
+export async function readReceipt(file, signal) {
+  const form = new FormData();
+  form.append("file", file);
+  return (await axiosClient.post(`${base}/purchases/read`, form, { timeout: 75000, signal })).data;
+}
+export async function addPurchaseBatch(payload) {
+  await axiosClient.post(`${base}/purchases/batch`, payload);
+}
 export async function addLoss(loss, requestKey) {
   await axiosClient.post(`${base}/losses`, { ...loss, requestKey });
 }

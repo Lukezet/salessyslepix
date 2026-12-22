@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment, chargeAmounts, fillTyped, arqueoMethods, DEFAULT_PAYMENT_SETTINGS, activeTotal, argentinaToday, costsSheets, formatDay, formatQuantity, formatUnitCost, periodDays, productResults, profitBreakdown, resultsSheets, salesChange, shareOfSales } from "./gastronomyRules.js";
+import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment, chargeAmounts, fillTyped, arqueoMethods, DEFAULT_PAYMENT_SETTINGS, activeTotal, argentinaToday, costsSheets, formatDay, formatQuantity, formatUnitCost, periodDays, productResults, profitBreakdown, resultsSheets, salesChange, shareOfSales, receiptFormula, receiptMissing, receiptPayload, receiptQuantity, receiptTotals } from "./gastronomyRules.js";
 
 test("el total aplica descuento sólo a los ítems y suma el envío", () => {
   const items = [{ price: 9800, quantity: 2 }, { price: 5600, quantity: 1 }];
@@ -176,4 +176,45 @@ test("«unidad» va en plural salvo con 1", () => {
   assert.equal(formatQuantity(180, "unidad"), "180 unidades");
   assert.equal(formatQuantity(1, "unidad"), "1 unidad");
   assert.equal(formatQuantity(0.5, "kg"), "0,5 kg");
+});
+
+test("convierte lo leído del comprobante a la unidad del ítem", () => {
+  const q = (line, unit) => receiptQuantity(line, unit);
+  assert.equal(q({ quantity: 2, pack: 60 }, "unidad"), 120);
+  assert.equal(q({ quantity: 3, unit: "unidad" }, "unidad"), 3);
+  assert.equal(q({ quantity: 1.5, unit: "kg" }, "g"), 1500);
+  assert.equal(q({ quantity: 500, unit: "ml" }, "l"), 0.5);
+  assert.equal(q({ quantity: 2, unit: "envase", pack: 12 }, "unidad"), 24);
+  assert.equal(q({ quantity: 2, unit: "envase" }, "unidad"), null);
+  assert.equal(q({ quantity: 2, pack: 12, content: 500, contentUnit: "ml" }, "l"), 12);
+  assert.equal(q({ quantity: 2, unit: "envase", content: 5, contentUnit: "l" }, "ml"), 10000);
+  assert.equal(q({ quantity: 2, content: 5, contentUnit: "l" }, "kg"), null);
+  assert.equal(q({ quantity: 2 }, "kg"), null);
+  assert.equal(q({ quantity: 2, unit: "kg" }, "l"), null);
+  assert.equal(q({ quantity: 2, unit: "kg" }, "unidad"), null);
+  assert.equal(q({ quantity: 2 }, "porción"), null);
+  assert.equal(q({ quantity: null }, "unidad"), null);
+  assert.equal(q({ quantity: 1234.5678, unit: "g" }, "kg"), 1.235);
+});
+
+test("explica la cuenta solo cuando hay pack o contenido", () => {
+  assert.equal(receiptFormula({ quantity: 2, pack: 60 }, "unidad"), "2 × 60 = 120 unidades");
+  assert.equal(receiptFormula({ quantity: 2, pack: 12, content: 500, contentUnit: "ml" }, "l"), "2 × 12 × 500 ml = 12 l");
+  assert.equal(receiptFormula({ quantity: 2, unit: "kg" }, "g"), "");
+  assert.equal(receiptFormula({ quantity: 2 }, "unidad"), "");
+});
+
+test("suma los renglones y compara con el total al centavo", () => {
+  assert.deepEqual(receiptTotals(["0.1", "0.2"], "0.3"), { sum: 0.3, difference: 0 });
+  assert.deepEqual(receiptTotals(["100", ""], "121"), { sum: 100, difference: -21 });
+  assert.deepEqual(receiptTotals(["100"], ""), { sum: 100, difference: 0 });
+});
+
+test("dice qué falta en cada renglón y arma el pedido", () => {
+  assert.deepEqual(receiptMissing({ variantId: "", quantity: "", amount: "" }), { variantId: "Falta el insumo", quantity: "Falta la cantidad", amount: "Falta el importe" });
+  assert.deepEqual(receiptMissing({ variantId: "4", quantity: "2", amount: "10" }), {});
+  assert.deepEqual(receiptPayload("clave-123", " Distribuidora ", "", [{ variantId: "4", quantity: "120", amount: "36000", text: "PAN X60" }, { variantId: "5", quantity: "1", amount: "2.5", text: "" }]), {
+    requestKey: "clave-123", supplier: "Distribuidora", documentDate: null,
+    lines: [{ variantId: 4, quantity: 120, total: 36000, text: "PAN X60" }, { variantId: 5, quantity: 1, total: 2.5, text: null }],
+  });
 });

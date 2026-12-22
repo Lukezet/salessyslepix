@@ -15,7 +15,8 @@
 .gx-chip[aria-pressed="true"] { border-color: var(--tenant-color-primary); background: var(--tenant-color-primary); color: var(--tenant-color-on-primary); }
 .gx-product { min-height: 88px; border: 2px solid #0f172a; border-radius: .9rem; padding: .75rem; background: #fff; text-align: left; }
 .gx-product:hover { border-color: var(--tenant-color-primary); background: color-mix(in srgb, var(--tenant-color-primary) 8%, #fff); }
-.gx-modal { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 1rem; background: rgba(15, 23, 42, .55); }
+/* Por encima de .floating-guide (1200): en el teléfono tapaba el botón de confirmar. */
+.gx-modal { position: fixed; inset: 0; z-index: 1250; display: grid; place-items: center; padding: 1rem; background: rgba(15, 23, 42, .55); }
 .gx-modal-box { width: 100%; max-height: calc(100dvh - 2rem); overflow-y: auto; border-radius: 1rem; padding: 1.25rem; background: #fff; color: #0f172a; box-shadow: 0 24px 60px rgba(15, 23, 42, .35); }
 /* Fuera de .admin-premium, .inputRan lleva un contorno fijo que parece foco en todos los campos. */
 .gx-modal .inputRan { border: 1px solid rgba(15, 23, 42, .24); background: #fff; }

@@ -6,10 +6,12 @@ import {
 import { formatPrice } from "../../utils/format";
 import { formatDateTime } from "../../utils/formatDateTime";
 import Modal from "./Modal";
+import ReceiptReview, { ItemOptions, NoStockWarning, ReceiptPicker } from "./ReceiptReview";
 
 export default function ReportCosts({ data, onChanged }) {
   const [form, setForm] = useState(null); // { kind: "expense" | "purchase" | "loss", item? }
   const [voiding, setVoiding] = useState(null); // { label, action }
+  const [receipt, setReceipt] = useState(null); // archivo del comprobante
 
   const sections = [
     {
@@ -18,12 +20,12 @@ export default function ReportCosts({ data, onChanged }) {
       describe: (r) => ({ label: `gasto ${r.category} del ${formatDay(r.date)}`, title: r.category, meta: [formatDay(r.date), r.detail], amount: formatPrice(r.amount) }),
     },
     {
-      kind: "purchase", title: "Compras de insumos", add: "Cargar compra", empty: "No hay compras cargadas en el período.",
+      kind: "purchase", title: "Compras de insumos", add: "Cargar a mano", empty: "No hay compras cargadas en el período.",
       note: "Las compras de insumos no se restan como gasto: ya se descuentan a medida que se usan.",
       rows: data.purchases, total: activeTotal(data.purchases, "total"), voidRow: voidStockMovement,
       describe: (r) => ({
         label: `compra de ${r.name} del ${formatDateTime(r.createdAt)}`, title: r.name, amount: formatPrice(r.total),
-        meta: [formatDateTime(r.createdAt), formatQuantity(r.quantity, r.unit), `${formatUnitCost(r.unitCost)} por ${r.unit}`, r.supplier],
+        meta: [formatDateTime(r.createdAt), formatQuantity(r.quantity, r.unit), `${formatUnitCost(r.unitCost)} por ${r.unit}`, r.supplier, r.documentDate && `Comprobante: ${formatDay(r.documentDate)}`],
       }),
     },
     {
@@ -40,7 +42,10 @@ export default function ReportCosts({ data, onChanged }) {
     {sections.map((section) => <section key={section.kind} className="admin-glass space-y-2 rounded-2xl p-4" aria-label={section.title}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold">{section.title}</h2>
-        <button type="button" className="gx-cta" onClick={() => setForm({ kind: section.kind })}>{section.add}</button>
+        <div className="flex flex-wrap gap-2">
+          {section.kind === "purchase" && <ReceiptPicker className="gx-cta" onFile={setReceipt}>Leer comprobante</ReceiptPicker>}
+          <button type="button" className={section.kind === "purchase" ? "admin-secondary gx-touch px-4" : "gx-cta"} onClick={() => setForm({ kind: section.kind })}>{section.add}</button>
+        </div>
       </div>
       {section.note && <p className="text-sm text-slate-600">{section.note}</p>}
       {section.rows.length === 0 ? <p className="text-sm text-slate-600">{section.empty}</p> : <ul className="divide-y divide-slate-300 text-sm">
@@ -63,6 +68,7 @@ export default function ReportCosts({ data, onChanged }) {
     </section>)}
     {form?.kind === "expense" && <ExpenseForm item={form.item} onSaved={onChanged} onClose={() => setForm(null)} />}
     {(form?.kind === "purchase" || form?.kind === "loss") && <StockForm kind={form.kind} onSaved={onChanged} onClose={() => setForm(null)} />}
+    {receipt && <ReceiptReview file={receipt} onFile={setReceipt} onSaved={onChanged} onClose={() => setReceipt(null)} onManual={() => { setReceipt(null); setForm({ kind: "purchase" }); }} />}
     {voiding && <VoidConfirm {...voiding} onSaved={onChanged} onClose={() => setVoiding(null)} />}
   </>;
 }
@@ -137,8 +143,6 @@ function StockForm({ kind, onSaved, onClose }) {
   const options = (items ?? []).filter((row) => isPurchase || row.stock > 0);
   const item = options.find((row) => String(row.id) === variantId);
   const unitCost = Number(quantity) > 0 && Number(total) > 0 ? Number(total) / Number(quantity) : null;
-  const option = (row) => <option key={row.id} value={row.id}>{row.name} ({unitLabel(row.unit)})</option>;
-  const groups = [["Insumos", options.filter((row) => row.isIngredient)], ["Productos que revendés", options.filter((row) => !row.isIngredient)]];
 
   const submit = (event) => {
     event.preventDefault();
@@ -155,9 +159,9 @@ function StockForm({ kind, onSaved, onClose }) {
       : <form onSubmit={submit} className="space-y-3">
         <label className="block text-sm font-semibold">Qué {isPurchase ? "compraste" : "se perdió"}<select required className="inputRan gx-touch mt-1 w-full" value={variantId} onChange={(e) => setVariantId(e.target.value)}>
           <option value="">Elegí un ítem</option>
-          {groups.map(([label, rows]) => rows.length > 0 && <optgroup key={label} label={label}>{rows.map(option)}</optgroup>)}
+          <ItemOptions items={options} />
         </select></label>
-        {item && isPurchase && item.stock === null && <p role="status" className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">Hoy no controla existencia. Desde esta compra se descuenta al vender y no se va a poder vender sin existencia.</p>}
+        {item && isPurchase && item.stock === null && <NoStockWarning />}
         <label className="block text-sm font-semibold">Cantidad{item && ` (${unitLabel(item.unit)})`}<input type="number" required min="0.001" max={isPurchase ? 2147483647 : item?.stock} step="0.001" inputMode="decimal" className="inputRan gx-touch mt-1 w-full" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
         {item && !isPurchase && <p className="text-sm text-slate-600">Hay {formatQuantity(item.stock, item.unit)}.</p>}
         {isPurchase && <>

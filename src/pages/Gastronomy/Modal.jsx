@@ -12,7 +12,7 @@ export default function Modal({ title, onClose, children, maxWidth = "28rem" }) 
   useEffect(() => {
     const previous = document.activeElement;
     const node = box.current;
-    const items = () => [...node.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled);
+    const items = () => [...node.querySelectorAll(FOCUSABLE)].filter((el) => !el.matches(":disabled"));
     (items()[0] ?? node).focus();
     const onKey = (event) => {
       if (event.key === "Escape") { event.stopPropagation(); close.current(); return; }
