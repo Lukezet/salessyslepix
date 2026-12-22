@@ -359,7 +359,7 @@ const filtered = useMemo(() => {
       {/* PANEL DE AUMENTOS */}
       {showIncrease && (
         <SidePanel label="Aumentos de precio" onClose={() => setShowIncrease(false)}>
-          <div className="absolute right-0 top-0 bottom-0 w-full xl:w-[1200px] bg-white shadow-xl overflow-y-auto overscroll-contain p-4"
+          <div className="absolute right-0 top-0 bottom-0 w-full xl:w-[1200px] max-w-full bg-white shadow-xl overflow-y-auto overscroll-contain p-4"
                onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-medium">Aumentos de precio</h2>

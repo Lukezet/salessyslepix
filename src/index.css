@@ -146,6 +146,8 @@
     position: fixed; inset: 0 auto 0 0; z-index: 1100; display: flex; flex-direction: column; width: 15rem;
     background: var(--tenant-color-primary); color: var(--tenant-color-on-primary);
   }
+  /* Los paneles se montan en <body>: sin esto quedan debajo del menú lateral. */
+  body:has(.tenant-sidebar) .app-side-panel { left: 15rem; }
   .tenant-sidebar-brand { flex: none; padding: 1rem; }
   .tenant-sidebar .tenant-brand img { height: auto; max-height: 3.5rem; max-width: 100%; }
   .tenant-sidebar-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 0 .5rem; }
