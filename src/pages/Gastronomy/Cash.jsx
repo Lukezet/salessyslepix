@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { PAYMENT_METHODS, addCashMovement, closeCash, getCurrentCash, openCash } from "../../services/gastronomy";
 import { formatPrice } from "../../utils/format";
+import { formatDateTime } from "../../utils/formatDateTime";
 import Modal from "./Modal";
 
 const isIn = (kind) => kind === 1 || String(kind).toLowerCase() === "in";
@@ -67,7 +68,7 @@ export default function Cash() {
       <label className="block text-sm font-semibold">Fondo inicial en efectivo<input type="number" min="0" step="0.01" inputMode="decimal" className="inputRan gx-touch mt-1 w-full" value={opening} onChange={(e) => setOpening(e.target.value)} /></label>
       <button className="gx-cta w-full" disabled={busy}>Abrir caja</button>
     </form> : <>
-      <p className="text-sm text-slate-600">Abierta {new Date(cash.openedAt).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}{cash.openedBy && ` por ${cash.openedBy}`} con fondo de {formatPrice(cash.openingAmount)}.</p>
+      <p className="text-sm text-slate-600">Abierta {formatDateTime(cash.openedAt)}{cash.openedBy && ` por ${cash.openedBy}`} con fondo de {formatPrice(cash.openingAmount)}.</p>
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[["Ventas del turno", formatPrice(cash.salesTotal)], ["Pedidos", cash.ordersCount], ["Ticket promedio", formatPrice(averageTicket)], ["Delivery", cash.deliveryCount]].map(([label, value]) => <div key={label} className="admin-glass rounded-2xl p-3"><dt className="text-sm text-slate-600">{label}</dt><dd className="text-xl font-bold">{value}</dd></div>)}
       </dl>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { channelLabel, getKitchen, kitchenCode, setKitchenState } from "../../services/gastronomy";
+import { channelLabel, getKitchen, kitchenCode, minutesSince, setKitchenState } from "../../services/gastronomy";
 
 const COLUMNS = [
   { state: 1, title: "Nuevos", action: "Empezar", next: 2 },
@@ -75,11 +75,10 @@ export default function Kitchen() {
           <h2 className="font-bold">{column.title} <span className="admin-chip">{rows.length}</span></h2>
           {rows.length === 0 && <p className="text-sm text-slate-600">Sin pedidos.</p>}
           {rows.map((order) => {
-            const minutes = Math.max(0, Math.round((now - Date.parse(order.createdAt)) / 60000));
             const due = Math.max(0, (order.total ?? 0) - (order.paid ?? 0));
             return <article key={order.id} className="admin-card space-y-2 rounded-2xl border-2 border-slate-900 p-3">
-              <div className="flex items-baseline justify-between gap-2"><strong>#{order.id}</strong><span className="text-sm text-slate-600">hace {minutes} min · {channelLabel(order.channel)}</span></div>
-              {order.tableName ? <p className="text-lg font-bold">Mesa {order.tableName}</p> : (order.customerName || order.customerAddress) && <p className="text-sm">{[order.customerName, order.customerAddress].filter(Boolean).join(" · ")}</p>}
+              <div className="flex items-baseline justify-between gap-2"><strong>#{order.id}</strong><span className="text-sm text-slate-600">hace {minutesSince(order.createdAt, now)} min · {channelLabel(order.channel)}</span></div>
+              {order.tableName ? <p className="text-lg font-bold">{order.tableName}</p> : (order.customerName || order.customerAddress) && <p className="text-sm">{[order.customerName, order.customerAddress].filter(Boolean).join(" · ")}</p>}
               <ul>{(order.details ?? []).map((line, index) => <li key={index}>{line.quantity}× {line.name}{line.note && <em className="block text-sm text-slate-600">→ {line.note}</em>}</li>)}</ul>
               {order.notes && <p className="text-sm text-slate-600">{order.notes}</p>}
               <div className="flex flex-wrap items-center gap-2">

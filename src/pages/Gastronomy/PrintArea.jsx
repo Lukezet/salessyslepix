@@ -1,7 +1,7 @@
 import { formatPrice } from "../../utils/format";
+import { formatDateTime } from "../../utils/formatDateTime";
 import { channelLabel } from "../../services/gastronomy";
 
-const time = (value) => (value ? new Date(value).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" }) : "");
 const Row = ({ left, right, className }) => <div className={`row ${className ?? ""}`}><span>{left}</span><span>{right}</span></div>;
 
 // Bloque 80 mm: comanda de cocina, precuenta, ticket no fiscal o resumen de caja. Se muestra sólo al imprimir.
@@ -12,8 +12,8 @@ export default function PrintArea({ job, company }) {
     <h1>{company}</h1>
     {kind === "comanda" && <>
       <Row className="big" left={`COMANDA #${data.id}`} right={channelLabel(data.channel)} />
-      <div>{time(data.createdAt)}</div>
-      {data.tableName && <div className="big">Mesa {data.tableName}</div>}
+      <div>{formatDateTime(data.createdAt)}</div>
+      {data.tableName && <div className="big">{data.tableName}</div>}
       {!data.tableName && data.customerName && <div>{data.customerName}</div>}
       {data.customerPhone && <div>Tel. {data.customerPhone}</div>}
       {data.customerAddress && <div>{data.customerAddress}</div>}
@@ -22,8 +22,8 @@ export default function PrintArea({ job, company }) {
       {data.notes && <><hr /><div>{data.notes}</div></>}
     </>}
     {kind === "ticket" && <>
-      <Row left={data.tableName ? `Mesa ${data.tableName}` : `Pedido #${data.id}`} right={channelLabel(data.channel)} />
-      <div>{time(data.createdAt)}</div>
+      <Row left={data.tableName ?? `Pedido #${data.id}`} right={channelLabel(data.channel)} />
+      <div>{formatDateTime(data.createdAt)}</div>
       <hr />
       {data.details.map((line, index) => <div key={index}><Row left={`${line.quantity}× ${line.name}`} right={formatPrice(line.quantity * line.price)} />{line.note && <div>→ {line.note}</div>}</div>)}
       <hr />
@@ -36,8 +36,8 @@ export default function PrintArea({ job, company }) {
       <hr /><div style={{ textAlign: "center" }}>Ticket no válido como factura</div>
     </>}
     {kind === "precuenta" && <>
-      <Row className="big" left="PRECUENTA" right={`Mesa ${data.tableName}`} />
-      <div>{time(new Date())}</div>
+      <Row className="big" left="PRECUENTA" right={data.tableName} />
+      <div>{formatDateTime(new Date().toISOString())}</div>
       <hr />
       {data.lines.map((line, index) => <div key={index}><Row left={`${line.quantity}× ${line.name}`} right={formatPrice(line.quantity * line.price)} />{line.note && <div>→ {line.note}</div>}</div>)}
       <hr />
@@ -45,7 +45,7 @@ export default function PrintArea({ job, company }) {
       <hr /><div style={{ textAlign: "center" }}>Precuenta no válida como factura</div>
     </>}
     {kind === "cash" && <>
-      <Row className="big" left="CIERRE DE CAJA" right={time(data.closedAt ?? new Date())} />
+      <Row className="big" left="CIERRE DE CAJA" right={formatDateTime(data.closedAt)} />
       <hr />
       {data.methods.map((m) => <div key={m.method}><div>{m.method}</div><Row left={`Sistema ${formatPrice(m.expected)}`} right={`Contado ${formatPrice(m.counted)}`} /><Row left="Diferencia" right={formatPrice(m.difference)} /></div>)}
       {data.note && <><hr /><div>{data.note}</div></>}

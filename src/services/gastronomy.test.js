@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channelLabel, mergeRoundLines, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment } from "./gastronomyRules.js";
+import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment } from "./gastronomyRules.js";
 
 test("el total aplica descuento sólo a los ítems y suma el envío", () => {
   const items = [{ price: 9800, quantity: 2 }, { price: 5600, quantity: 1 }];
@@ -77,4 +77,10 @@ test("crea mesas numeradas sin repetir las existentes ni pasar el máximo", () =
   assert.deepEqual(numberedTables(["mesa 2", "Barra"], 3), ["Mesa 1", "Mesa 3"]);
   assert.equal(numberedTables([], 500).length, 100);
   assert.deepEqual(numberedTables([], "x"), []);
+});
+
+test("los minutos toman la hora de la API como UTC aunque llegue sin Z", () => {
+  const now = Date.parse("2026-12-22T13:30:00Z");
+  assert.equal(minutesSince("2026-12-22T13:18:00.158676", now), 12);
+  assert.equal(minutesSince("2026-12-22T13:18:00Z", now), 12);
 });

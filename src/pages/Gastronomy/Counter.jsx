@@ -138,10 +138,10 @@ export default function Counter() {
       {lastSale.payments.length > 0 && <> · <button type="button" className="font-semibold underline" onClick={() => print("ticket", lastSale)}>Imprimir ticket</button></>}
     </p>}
     {pending.length > 0 && <details className="admin-card rounded-2xl border-2 border-slate-900 p-3">
-      <summary className="gx-touch flex cursor-pointer items-center font-bold">Por cobrar ({pending.length})</summary>
+      <summary className="gx-touch cursor-pointer py-2.5 font-bold">Por cobrar ({pending.length})</summary>
       <ul className="mt-2 space-y-2">
         {pending.map((order) => <li key={order.id} className="flex flex-wrap items-center justify-between gap-2">
-          <span className="min-w-0 break-words">#{order.id} · {channelLabel(order.channel)}{order.customerName && ` · ${order.customerName}`} · hace {minutesSince(order.createdAt, Date.now())} min</span>
+          <span className="min-w-0 break-words">#{order.id} · {channelLabel(order.channel)}{order.customerName && order.customerName !== "Mostrador" && ` · ${order.customerName}`} · hace {minutesSince(order.createdAt, Date.now())} min</span>
           <button type="button" className="admin-secondary gx-touch px-3" disabled={noCash} onClick={() => setCharging({ id: order.id, due: Math.max(0, order.total - order.paid) })}>Cobrar {formatPrice(Math.max(0, order.total - order.paid))}</button>
         </li>)}
       </ul>

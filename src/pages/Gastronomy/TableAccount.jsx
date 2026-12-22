@@ -118,7 +118,7 @@ export default function TableAccount({ id, onBack }) {
     <div className="flex flex-wrap gap-2">
       <button type="button" className="gx-cta" onClick={() => setAdding(true)}>Agregar ronda</button>
       <button type="button" className="admin-secondary gx-touch px-3" disabled={busy || !rounds.length} onClick={bill}>Pedir cuenta</button>
-      {canCollect && <button type="button" className="admin-secondary gx-touch px-3" disabled={!rounds.length || due <= 0 || cash === null || discountInvalid} aria-describedby={cash === null ? "gx-nocash" : undefined} onClick={() => setPaying(true)}>Cobrar y cerrar {formatPrice(due)}</button>}
+      {canCollect && <button type="button" className="admin-secondary gx-touch px-3" disabled={!rounds.length || cash === null || discountInvalid} aria-describedby={cash === null ? "gx-nocash" : undefined} onClick={() => setPaying(true)}>Cobrar y cerrar {formatPrice(due)}</button>}
     </div>
     {adding && <RoundModal table={table} onSent={load} onClose={() => setAdding(false)} />}
     {paying && <PaymentModal title={`Cobrar ${table.name}`} total={due} onConfirm={close} onClose={() => setPaying(false)} />}

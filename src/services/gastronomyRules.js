@@ -1,3 +1,5 @@
+import { parseUtc } from "../utils/formatDateTime.js";
+
 // Reglas puras del módulo (sin red) para poder probarlas con node --test.
 export const PAYMENT_METHODS = ["Efectivo", "Transferencia", "Débito", "Crédito", "QR"];
 export const GASTRONOMY_TABS = [
@@ -53,7 +55,7 @@ export function settlePayment(total, amounts) {
 export const MAX_TABLES = 100;
 const TABLE_STATES = { free: "Libre", busy: "Ocupada", bill: "Por cobrar" };
 export const tableStateLabel = (state) => TABLE_STATES[state] ?? "";
-export const minutesSince = (iso, now) => Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
+export const minutesSince = (iso, now) => Math.max(0, Math.round((now - parseUtc(iso)) / 60000));
 
 // Lo que falta cobrar de la mesa tras el descuento (el servidor aplica el mismo porcentaje a las rondas).
 export function tableDue(total, paid, discountPercent = 0) {
