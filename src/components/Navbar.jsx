@@ -186,7 +186,8 @@ export default function Navbar() {
   const gastronomyItems = useGastronomyStaffItems(clientSlug, Boolean(canManage));
   const collectionsItems = useCollectionsStaffItems(clientSlug, Boolean(canManage));
   // Si la empresa sólo tiene Cobranzas, «Gestión» y «Usuarios» sobran; mientras no se sabe, no se muestran.
-  const hideAdminItems = useCollectionsOnly(clientSlug, Boolean(canManage)) !== false;
+  const onlyCollections = useCollectionsOnly(clientSlug, Boolean(canManage));
+  const hideAdminItems = onlyCollections !== false;
   // Accesos de gestión: una sola lista para el menú lateral (escritorio) y el menú móvil.
   // Para sumar un grupo nuevo (p. ej. «Local») basta agregar entradas aquí.
   const staffItems = [
@@ -472,9 +473,12 @@ export default function Navbar() {
                     Panel
                   </NavLink>
                 )}
-                <NavLink to={homeHref} className="mobile-nav-item" onClick={goHome}>
-                  Inicio
-                </NavLink>
+                {/* Sólo Cobranzas ya trae su propio «Inicio» y el del portal redirige allí. */}
+                {onlyCollections !== true && (
+                  <NavLink to={homeHref} className="mobile-nav-item" onClick={goHome}>
+                    Inicio
+                  </NavLink>
+                )}
                 {showStoreNavigation && (
                   <NavLink to={cartHref} className="mobile-nav-item" onClick={() => setOpen(false)}>
                     Carrito ({total})
