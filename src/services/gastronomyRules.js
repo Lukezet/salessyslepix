@@ -1,4 +1,5 @@
-import { parseUtc } from "../utils/formatDateTime.js";
+import { formatPrice } from "../utils/format.js";
+import { formatDateTime, parseUtc } from "../utils/formatDateTime.js";
 
 // Reglas puras del módulo (sin red) para poder probarlas con node --test.
 export const PAYMENT_METHODS = ["Efectivo", "Mercado Pago", "Débito", "Crédito", "Transferencia", "QR"];
@@ -107,6 +108,98 @@ export function numberedTables(existing, count) {
   const last = Math.min(MAX_TABLES, Math.max(0, Math.floor(Number(count)) || 0));
   return Array.from({ length: last }, (_, i) => `Mesa ${i + 1}`).filter((name) => !taken.has(name.toLowerCase()));
 }
+
+/* ---------- Reportes: Ventas, Resultados y Gastos ---------- */
+
+export const EXPENSE_CATEGORIES = ["Sueldos", "Alquiler", "Servicios", "Impuestos", "Otros"];
+const NO_COST = "Sin costo cargado";
+// Con parte de las ventas costeadas (por ejemplo, el primer mes de uso) el producto no está «sin costo».
+export const missingCost = (row) => (row.cost > 0 ? "Costo incompleto" : NO_COST);
+
+// Las fechas yyyy-MM-dd se muestran como texto: pasarlas por Date las correría un día.
+export const formatDay = (date) => String(date).slice(0, 10).split("-").reverse().join("/");
+export const argentinaToday = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(now);
+export const formatQuantity = (quantity, unit) => `${Number(quantity).toLocaleString("es-AR", { maximumFractionDigits: 3 })} ${unit ?? ""}`.trim();
+
+// Con costos menores a $ 1 agrega decimales para que nunca se lea $ 0,00.
+export function formatUnitCost(cost) {
+  if (cost === null || cost === undefined) return "—";
+  const value = Number(cost);
+  const digits = value > 0 && value < 1 ? Math.min(20, Math.ceil(-Math.log10(value)) + 2) : 2;
+  return new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", minimumFractionDigits: 2, maximumFractionDigits: digits }).format(value);
+}
+
+export const periodDays = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000) + 1;
+
+export function salesChange(sold, previous, days) {
+  if (!(previous > 0)) return "Sin ventas en el período anterior";
+  const percent = Math.round(((sold - previous) / previous) * 100);
+  const sign = percent > 0 ? "+" : percent < 0 ? "−" : "";
+  return `${sign}${Math.abs(percent)} % contra ${days === 1 ? "el día anterior" : `los ${days} días anteriores`}`;
+}
+
+export const shareOfSales = (value, sold) => (sold > 0 ? `${Math.round((value / sold) * 100)} % de lo vendido` : "");
+
+// Cada fila es [concepto, importe con el signo con el que suma].
+export const profitBreakdown = (data) => [
+  ["Vendido", data.sold],
+  ["Insumos usados", -data.ingredientsCost],
+  ["Perdido o vencido", -data.losses],
+  ...data.expensesByCategory.map((row) => [row.category, -row.total]),
+  [data.profit < 0 ? "Pérdida" : "Ganancia", data.profit],
+];
+
+export const stockFlow = (stock) => [
+  ["Había al empezar", stock.opening],
+  ["Invertido en compras", stock.purchased],
+  ["Usado en lo vendido", -stock.used],
+  ["Perdido o vencido", -stock.lost],
+  ["Ajustes de conteo (y existencia valorizada por primera vez)", stock.adjusted],
+  ["Queda en stock", stock.closing],
+];
+
+// La fila «Envíos» hace que la columna Vendido sume el total.
+export const productResults = (data) => (data.shipping
+  ? [...data.byProduct, { name: "Envíos", quantity: null, sold: data.shipping, cost: null, costComplete: true, profit: null, margin: null }]
+  : data.byProduct);
+
+export const activeTotal = (rows, field) => round2(rows.reduce((sum, row) => sum + (row.voided ? 0 : Number(row[field]) || 0), 0));
+
+// Hojas de Excel como [nombre, filas].
+export const salesSheets = (report, from, to) => [
+  ["Resumen", [{ Desde: from, Hasta: to, Pedidos: report.ordersCount, Total: report.total, "Ticket promedio": report.averageTicket }]],
+  ["Por producto", report.byProduct.map((r) => ({ Producto: r.name, Cantidad: r.quantity, Total: r.total }))],
+  ["Por medio de pago", report.byPaymentMethod.map((r) => ({ Medio: r.method, Total: r.total }))],
+  ["Por canal", report.byChannel.map((r) => ({ Canal: channelLabel(r.channel), Pedidos: r.count, Total: r.total }))],
+  ["Por día", report.byDay.map((r) => ({ Fecha: String(r.date).slice(0, 10), Pedidos: r.count, Total: r.total }))],
+];
+
+export const resultsSheets = (data, from, to) => [
+  ["Resumen", [
+    ...profitBreakdown(data).map(([concept, amount]) => ({ Concepto: concept, Importe: amount })),
+    { Concepto: "Vendido en el período anterior", Importe: data.previousSold },
+    { Concepto: "Vendido sin costo cargado", Importe: data.soldWithoutCost },
+    { Concepto: "Pérdidas sin costo cargado (cantidad)", Importe: data.lossesWithoutCost },
+    { Concepto: "Ítems con existencia sin costo (hoy)", Importe: data.itemsWithoutCost },
+    { Concepto: "Desde", Importe: from },
+    { Concepto: "Hasta", Importe: to },
+  ]],
+  ["Insumos", stockFlow(data.stock).map(([concept, amount]) => ({ Concepto: concept, Importe: amount }))],
+  ["Por producto", productResults(data).map((r) => ({
+    Producto: r.name, Unidades: r.quantity, Vendido: r.sold, Costo: r.cost,
+    Ganancia: r.costComplete ? r.profit : missingCost(r), "Margen %": r.costComplete ? r.margin : missingCost(r),
+  }))],
+];
+
+const status = (row) => (row.voided ? "Anulado" : "Vigente");
+export const costsSheets = (data) => [
+  ["Gastos", data.expenses.map((r) => ({ Fecha: r.date, Categoría: r.category, Detalle: r.detail ?? "", Monto: r.amount, Estado: status(r) }))],
+  ["Compras", data.purchases.map((r) => ({ Fecha: formatDateTime(r.createdAt), Nombre: r.name, Cantidad: r.quantity, Unidad: r.unit, "Total pagado": r.total, "Costo unitario": r.unitCost, Proveedor: r.supplier ?? "", Estado: status(r) }))],
+  ["Pérdidas", data.losses.map((r) => ({ Fecha: formatDateTime(r.createdAt), Nombre: r.name, Cantidad: r.quantity, Unidad: r.unit, Valor: r.value ?? NO_COST, Motivo: r.reason, Estado: status(r) }))],
+];
+
+// Importe con signo para las tablas de Resultados.
+export const signedPrice = (amount) => (amount < 0 ? `− ${formatPrice(-amount)}` : formatPrice(amount));
 
 /* ---------- Importador Fudo: columnas por encabezado ---------- */
 

@@ -775,6 +775,9 @@ const eventLabels = {
   stock_adjusted: "Stock ajustado",
   consumed: "Consumo en pedido",
   returned: "Devolución de pedido",
+  purchased: "Compra",
+  lost: "Pérdida",
+  movement_voided: "Movimiento anulado",
 };
 function describeChange(event) {
   try {

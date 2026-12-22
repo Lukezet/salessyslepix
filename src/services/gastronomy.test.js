@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment, chargeAmounts, fillTyped, arqueoMethods, DEFAULT_PAYMENT_SETTINGS } from "./gastronomyRules.js";
+import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment, chargeAmounts, fillTyped, arqueoMethods, DEFAULT_PAYMENT_SETTINGS, activeTotal, argentinaToday, costsSheets, formatDay, formatUnitCost, periodDays, productResults, profitBreakdown, resultsSheets, salesChange, shareOfSales } from "./gastronomyRules.js";
 
 test("el total aplica descuento sólo a los ítems y suma el envío", () => {
   const items = [{ price: 9800, quantity: 2 }, { price: 5600, quantity: 1 }];
@@ -123,4 +123,51 @@ test("el arqueo muestra los medios visibles y los apagados con importe", () => {
   assert.deepEqual(arqueoMethods(enabled, { QR: 0 }), enabled);
   assert.deepEqual(arqueoMethods(enabled, { QR: 500 }), [...enabled, "QR"]);
   assert.deepEqual(arqueoMethods(["Efectivo"], { Débito: 0 }, { Débito: 0 }, { Débito: -20 }), ["Efectivo", "Débito"]);
+});
+
+test("compara con el período anterior y calcula porcentajes sin dividir por cero", () => {
+  assert.equal(periodDays("2026-11-23", "2026-12-22"), 30);
+  assert.equal(salesChange(112, 100, 30), "+12 % contra los 30 días anteriores");
+  assert.equal(salesChange(92, 100, 1), "−8 % contra el día anterior");
+  assert.equal(salesChange(50, 0, 7), "Sin ventas en el período anterior");
+  assert.equal(shareOfSales(250, 1000), "25 % de lo vendido");
+  assert.equal(shareOfSales(250, 0), "");
+});
+
+test("las fechas no se corren de día y el costo unitario nunca se lee como cero", () => {
+  assert.equal(formatDay("2026-12-01"), "01/12/2026");
+  assert.equal(argentinaToday(new Date("2026-12-22T02:00:00Z")), "2026-12-21");
+  const plain = (value) => formatUnitCost(value).replace(/\s/g, " ");
+  assert.equal(plain(8.4), "$ 8,40");
+  assert.equal(plain(0.000001), "$ 0,000001");
+  assert.equal(plain(0.0042), "$ 0,0042");
+  assert.equal(plain(null), "—");
+});
+
+const results = {
+  sold: 1100, previousSold: 0, shipping: 100, ingredientsCost: 300, losses: 50, expenses: 900, profit: -150,
+  expensesByCategory: [{ category: "Alquiler", total: 900 }], soldWithoutCost: 400, lossesWithoutCost: 0, itemsWithoutCost: 0,
+  stock: { opening: 0, purchased: 500, used: 300, lost: 50, adjusted: 0, closing: 150 },
+  byProduct: [{ name: "Papas", quantity: 2, sold: 400, cost: 0, costComplete: false, profit: null, margin: null }],
+};
+
+test("la cuenta de la ganancia cierra, los envíos completan el total y lo que falta costo se avisa", () => {
+  const rows = profitBreakdown(results);
+  assert.equal(rows.at(-1)[0], "Pérdida");
+  assert.equal(rows.slice(0, -1).reduce((sum, [, amount]) => sum + amount, 0), rows.at(-1)[1]);
+  assert.deepEqual(productResults(results).map((r) => r.name), ["Papas", "Envíos"]);
+  const [, , [, byProduct]] = resultsSheets(results, "2026-12-01", "2026-12-22");
+  assert.equal(byProduct[0].Ganancia, "Sin costo cargado");
+  assert.equal(byProduct[0].Vendido, 400);
+});
+
+test("los anulados quedan fuera de los totales pero figuran en el Excel", () => {
+  const expenses = [
+    { date: "2026-12-01", category: "Otros", amount: 0.1, voided: false },
+    { date: "2026-12-02", category: "Otros", amount: 0.2, voided: false },
+    { date: "2026-12-03", category: "Otros", amount: 99, voided: true },
+  ];
+  assert.equal(activeTotal(expenses, "amount"), 0.3);
+  const [[, rows]] = costsSheets({ expenses, purchases: [], losses: [] });
+  assert.deepEqual(rows.map((r) => r.Estado), ["Vigente", "Vigente", "Anulado"]);
 });

@@ -41,6 +41,34 @@ export async function closeCash(counted, note) {
 export async function getSalesReport(from, to) {
   return (await axiosClient.get(`${base}/reports/sales`, { params: { from, to } })).data;
 }
+export async function getResultsReport(from, to) {
+  return (await axiosClient.get(`${base}/reports/results`, { params: { from, to } })).data;
+}
+export async function getCosts(from, to) {
+  return (await axiosClient.get(`${base}/costs`, { params: { from, to } })).data;
+}
+export async function getStockItems() {
+  const { data } = await axiosClient.get(`${base}/stock-items`);
+  return Array.isArray(data) ? data : [];
+}
+export async function addExpense(expense, requestKey) {
+  await axiosClient.post(`${base}/expenses`, { ...expense, requestKey });
+}
+export async function updateExpense(id, expense) {
+  await axiosClient.put(`${base}/expenses/${id}`, expense);
+}
+export async function voidExpense(id) {
+  await axiosClient.post(`${base}/expenses/${id}/void`);
+}
+export async function addPurchase(purchase, requestKey) {
+  await axiosClient.post(`${base}/purchases`, { ...purchase, requestKey });
+}
+export async function addLoss(loss, requestKey) {
+  await axiosClient.post(`${base}/losses`, { ...loss, requestKey });
+}
+export async function voidStockMovement(id) {
+  await axiosClient.post(`${base}/stock-movements/${id}/void`);
+}
 export async function searchCustomers(q) {
   const { data } = await axiosClient.get(`${base}/customers`, { params: { q } });
   return Array.isArray(data) ? data : [];
