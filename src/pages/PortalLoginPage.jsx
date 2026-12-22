@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../store/auth";
+import { isOnlyCollector } from "../services/collectionsRules";
 import PasswordInput from "../components/auth/PasswordInput";
 import ForgotPasswordForm from "../components/auth/ForgotPasswordForm";
 
@@ -16,7 +17,7 @@ export default function PortalLoginPage() {
   const [forgot, setForgot] = useState(false); const [error, setError] = useState(""); const [loading, setLoading] = useState(false);
   const redirectFor = useCallback((result) => {
     if (result.roles?.includes("PlatformAdmin")) navigate("/admin?section=clients", { replace: true });
-    else if (result.empresaSlug) navigate(`/${result.empresaSlug}/home`, { replace: true });
+    else if (result.empresaSlug) navigate(`/${result.empresaSlug}/${isOnlyCollector(result.roles) ? "cobranzas" : "home"}`, { replace: true });
     else setError("La cuenta no tiene una empresa asociada.");
   }, [navigate]);
   useEffect(() => { if (initialized && isAuthenticated && !forceLogin) redirectFor({ roles, empresaSlug }); }, [initialized, isAuthenticated, roles, empresaSlug, redirectFor, forceLogin]);

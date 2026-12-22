@@ -24,6 +24,7 @@ import AgentScheduleDialog from "./realestate/AgentScheduleDialog";
 import { isVisitorPreview as getVisitorPreviewMode } from "../utils/visitorPreview";
 import { MODULES, independentBlockEnabled, moduleAssigned } from "../services/componentModules";
 import { hasPermission, COMPANY_ROLES } from "../services/permissions";
+import { useCollectionsOnly, useCollectionsStaffItems } from "../pages/Collections/useCollections";
 import { useGastronomyStaffItems } from "../pages/Gastronomy/useGastronomyStaffItems";
 
 export default function Navbar() {
@@ -183,17 +184,22 @@ export default function Navbar() {
   const userName = useAuth((s) => s.userName);
   const logout = useAuth((s) => s.logout);
   const gastronomyItems = useGastronomyStaffItems(clientSlug, Boolean(canManage));
+  const collectionsItems = useCollectionsStaffItems(clientSlug, Boolean(canManage));
+  // Si la empresa sólo tiene Cobranzas, «Gestión» y «Usuarios» sobran; mientras no se sabe, no se muestran.
+  const onlyCollections = useCollectionsOnly(clientSlug, Boolean(canManage));
+  const hideAdminItems = onlyCollections !== false;
   // Accesos de gestión: una sola lista para el menú lateral (escritorio) y el menú móvil.
   // Para sumar un grupo nuevo (p. ej. «Local») basta agregar entradas aquí.
   const staffItems = [
-    canManage && { key: "panel", label: "Gestión", icon: LayoutDashboard, to: companyPanelHref },
+    canManage && !hideAdminItems && { key: "panel", label: "Gestión", icon: LayoutDashboard, to: companyPanelHref },
     canManage && storeEnabled && canOrders && { key: "orders", group: "Tienda", label: "Ventas", icon: Receipt, to: ordersHref, tour: "portal-orders" },
     canManage && storeEnabled && canProducts && { key: "products", group: "Tienda", label: "Productos", icon: Package, to: productsHref, tour: "portal-products" },
     canManage && storeEnabled && canInventory && { key: "inventory", group: "Tienda", label: "Stock", icon: Boxes, to: clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory" },
     ...gastronomyItems,
+    ...collectionsItems,
     showCoordinatorNavigation && { key: "coordination", group: "Inmuebles", label: "Coordinar", icon: CalendarCheck, to: coordinatorHref, tour: "portal-coordinator" },
     showAgentSchedule && { key: "agent-schedule", group: "Inmuebles", label: "Coordinar", icon: CalendarCheck, tour: "portal-agent-schedule", onClick: () => { setOpen(false); setAgentScheduleOpen(true); } },
-    canManage && hasPermission(session, "users.manage") && { key: "users", label: "Usuarios", icon: Users, to: clientSlug ? `/${clientSlug}/admin?section=users` : "/admin?section=users" },
+    canManage && !hideAdminItems && hasPermission(session, "users.manage") && { key: "users", label: "Usuarios", icon: Users, to: clientSlug ? `/${clientSlug}/admin?section=users` : "/admin?section=users" },
   ].filter(Boolean);
   const { logoUrl } = useTenantBranding();
   const tenantName = useTenantConfig(
@@ -467,9 +473,12 @@ export default function Navbar() {
                     Panel
                   </NavLink>
                 )}
-                <NavLink to={homeHref} className="mobile-nav-item" onClick={goHome}>
-                  Inicio
-                </NavLink>
+                {/* Sólo Cobranzas ya trae su propio «Inicio» y el del portal redirige allí. */}
+                {onlyCollections !== true && (
+                  <NavLink to={homeHref} className="mobile-nav-item" onClick={goHome}>
+                    Inicio
+                  </NavLink>
+                )}
                 {showStoreNavigation && (
                   <NavLink to={cartHref} className="mobile-nav-item" onClick={() => setOpen(false)}>
                     Carrito ({total})

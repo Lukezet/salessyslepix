@@ -7,6 +7,7 @@ export const COMPANY_ROLES = [
   "InventoryManager",
   "RealEstateAgent",
   "RealEstateCoordinator",
+  "Collector",
 ];
 
 export const ROLE_LABELS = {
@@ -19,6 +20,7 @@ export const ROLE_LABELS = {
   InventoryManager: "Responsable de inventario",
   RealEstateAgent: "Agente inmobiliario",
   RealEstateCoordinator: "Coordinador inmobiliario",
+  Collector: "Cobrador",
 };
 
 const legacy = {
@@ -52,6 +54,8 @@ export const PERMISSION_LABELS = {
   "inventory.adjust": "Ajustar existencias",
   "reports.read": "Consultar reportes",
   "users.manage": "Administrar usuarios",
+  "collections.collect": "Ver préstamos y registrar cobros",
+  "collections.manage": "Administrar préstamos y clientes",
   "cash.own": "Operar su caja · próximo módulo",
   "cash.supervise": "Supervisar cajas · próximo módulo",
   "payments.collect": "Registrar cobros · próximo módulo",
