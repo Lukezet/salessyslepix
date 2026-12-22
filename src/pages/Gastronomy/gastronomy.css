@@ -1,0 +1,52 @@
+/* Módulo Gastronomía: usa la marca del cliente (--tenant-*), no la consola oscura. */
+.gx { color: #0f172a; }
+.gx :where(a, button, input, select, textarea):focus-visible { outline: 3px solid var(--tenant-color-primary, #0f172a); outline-offset: 2px; }
+.gx-touch { min-height: 44px; min-width: 44px; }
+.gx-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px;
+  border: 2px solid var(--tenant-color-primary); border-radius: .75rem; padding: .5rem 1rem;
+  background: var(--tenant-color-primary); color: var(--tenant-color-on-primary); font-weight: 700; cursor: pointer;
+}
+.gx-cta:hover:not(:disabled) { background: var(--tenant-color-primary-hover); }
+.gx-cta:disabled, .gx .admin-secondary:disabled { opacity: .5; cursor: not-allowed; }
+.gx-tab { display: inline-flex; align-items: center; min-height: 44px; border-bottom: 3px solid transparent; padding: 0 1rem; font-weight: 650; color: #475569; }
+.gx-tab[aria-current="page"] { border-color: var(--tenant-color-primary); color: #0f172a; }
+.gx-chip { min-height: 44px; border: 1px solid rgba(15, 23, 42, .24); border-radius: 999px; padding: 0 1rem; background: #fff; font-weight: 600; }
+.gx-chip[aria-pressed="true"] { border-color: var(--tenant-color-primary); background: var(--tenant-color-primary); color: var(--tenant-color-on-primary); }
+.gx-product { min-height: 88px; border: 2px solid #0f172a; border-radius: .9rem; padding: .75rem; background: #fff; text-align: left; }
+.gx-product:hover { border-color: var(--tenant-color-primary); background: color-mix(in srgb, var(--tenant-color-primary) 8%, #fff); }
+.gx-modal { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 1rem; background: rgba(15, 23, 42, .55); }
+.gx-modal-box { width: 100%; max-height: calc(100dvh - 2rem); overflow-y: auto; border-radius: 1rem; padding: 1.25rem; background: #fff; color: #0f172a; box-shadow: 0 24px 60px rgba(15, 23, 42, .35); }
+/* Fuera de .admin-premium, .inputRan lleva un contorno fijo que parece foco en todos los campos. */
+.gx-modal .inputRan { border: 1px solid rgba(15, 23, 42, .24); background: #fff; }
+.gx-modal .inputRan:not(:focus) { outline: 0; }
+
+/* Mostrador: ticket al costado en escritorio; barra fija que se abre en el teléfono. */
+.gx-counter { display: grid; gap: 1rem; }
+@media (min-width: 1024px) { .gx-counter { grid-template-columns: minmax(0, 1fr) 24rem; align-items: start; } .gx-ticket { position: sticky; top: 1rem; } .gx-ticket-bar { display: none; } }
+@media (max-width: 1023px) {
+  .gx-counter { padding-bottom: 5rem; }
+  .gx-ticket:not([data-open="true"]) { display: none; }
+  .gx-ticket[data-open="true"] { position: fixed; inset: auto 0 0 0; z-index: 1000; max-height: 85dvh; overflow-y: auto; border-radius: 1rem 1rem 0 0; box-shadow: 0 -12px 40px rgba(15, 23, 42, .3); }
+  .gx-ticket-bar { position: fixed; inset: auto 0 0 0; z-index: 999; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 64px; padding: .5rem 1rem; background: #fff; border-top: 2px solid #0f172a; }
+}
+
+/* Mesas: el estado se lee por texto y por borde, no sólo por color. */
+.gx-tables { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+.gx-table { min-height: 88px; border: 2px solid rgba(15, 23, 42, .3); border-radius: .9rem; padding: .75rem; background: #fff; text-align: left; }
+.gx-table[data-state="busy"] { border-color: #0f172a; background: color-mix(in srgb, var(--tenant-color-primary) 8%, #fff); }
+.gx-table[data-state="bill"] { border: 4px solid #b45309; background: #fffbeb; }
+.gx-table:hover { border-color: var(--tenant-color-primary); }
+
+/* Impresión 80 mm: sólo se imprime el bloque .gx-print. */
+.gx-print { display: none; }
+@media print {
+  @page { size: 80mm auto; margin: 0; }
+  body * { visibility: hidden !important; }
+  .gx-print, .gx-print * { visibility: visible !important; }
+  .gx-print { display: block; position: fixed; left: 0; top: 0; width: 72mm; padding: 4mm; background: #fff; color: #000; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; }
+  .gx-print h1 { font-size: 15px; margin: 0 0 2mm; text-align: center; }
+  .gx-print hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+  .gx-print .row { display: flex; justify-content: space-between; gap: 4mm; }
+  .gx-print .big { font-size: 15px; font-weight: 700; }
+}
