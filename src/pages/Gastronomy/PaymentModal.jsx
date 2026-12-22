@@ -31,7 +31,7 @@ export default function PaymentModal({ title = "Cobrar", total, onConfirm, onClo
       {methods.map((method) => <div key={method} className="flex items-center gap-2">
         <label className="w-32 shrink-0 font-semibold" htmlFor={`pay-${method}`}>{method}</label>
         <input id={`pay-${method}`} type="number" inputMode="decimal" min="0" step="0.01" className="inputRan gx-touch min-w-0 flex-1" value={shown(method)} onChange={(event) => setTyped({ ...typed, [method]: event.target.value })} />
-        <button type="button" className="admin-secondary gx-touch px-3 text-sm" onClick={() => setTyped(fillTyped(total, typed, method, defaultMethod))} aria-label={`Completar con ${method}`}>Todo</button>
+        <button type="button" className="admin-secondary gx-touch px-3 text-sm" onClick={() => setTyped(fillTyped(total, method, defaultMethod))} aria-label={`Completar con ${method}`}>Todo</button>
       </div>)}
       <dl className="grid grid-cols-2 gap-1 rounded-xl border border-slate-300 p-3 text-sm">
         <dt>Cobrado</dt><dd className="text-right font-semibold">{formatPrice(result.paid)}</dd>

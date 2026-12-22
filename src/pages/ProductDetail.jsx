@@ -6,7 +6,7 @@ import { formatPrice } from "../utils/format";
 import DetailMediaGallery from "../components/DetailMediaGallery";
 import AddButton from "../components/AddButton";
 import PublicationDetail from "../components/publications/PublicationDetail";
-import { useTenantConfig } from "../store/tenantConfig";
+import { useCartEnabled, useTenantConfig } from "../store/tenantConfig";
 import { moduleAssigned } from "../services/componentModules";
 
 export default function ProductDetail() {
@@ -24,6 +24,7 @@ export default function ProductDetail() {
 
 function StoreProductDetail() {
   const company = useTenantConfig(state => state.config);
+  const cartEnabled = useCartEnabled();
   const { clientSlug } = useParams();
   const navigate = useNavigate();
   const { id } = useParams();
@@ -247,7 +248,8 @@ const gallery = useMemo(() => {
             </p>
           </div>
 
-          {!loading && product && (
+          {!loading && product && !cartEnabled && selectedVariant?.isDisabled && <p className="text-sm font-semibold text-neutral-700">Sin stock</p>}
+          {!loading && product && cartEnabled && (
             <div  className="flex flex-col justify-center items-start">
                <label htmlFor="AddButton" className="text-xs">
                   {selectedVariant?.isDisabled ? "Sin stock" : "Agregar al carrito"}

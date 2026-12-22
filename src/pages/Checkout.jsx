@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { useTenantConfig } from "../store/tenantConfig";
+import { Link, Navigate, useLocation } from "react-router-dom";
+import { useCartEnabled, useTenantConfig } from "../store/tenantConfig";
+import { useTenantPath } from "../utils/tenantPath";
 import { useCart } from "../store/cart";
 import { createOrder, getEmpresaPhoneNumber  } from "../services/catalog";
 import { formatPrice } from "../utils/format";
@@ -12,6 +13,9 @@ export default function Checkout() {
   const location = useLocation();
   const internalStore = useTenantConfig((s) => s.features.storeInternal);
   const session = useAuth(s => s);
+  const cartEnabled = useCartEnabled();
+  const isLoaded = useTenantConfig((s) => s.isLoaded);
+  const tenantPath = useTenantPath();
   const ordersPath = location.pathname.replace(/\/checkout\/?$/, "/ordersDashboard");
   const isVisitorPreview = getVisitorPreviewMode(location.search);
   const items = useCart((s) => s.items);
@@ -99,6 +103,7 @@ export default function Checkout() {
     }
   };
 
+  if (isLoaded && !cartEnabled) return <Navigate to={`${tenantPath("/home")}${isVisitorPreview ? "?preview=1" : ""}`} replace />;
   if (internalStore && !hasPermission(session, "orders.create")) {
     return <div className="space-y-3"><h1 className="text-2xl font-semibold">Acceso restringido</h1><p>Tu cuenta no tiene permiso para solicitar pedidos en esta empresa.</p></div>;
   }

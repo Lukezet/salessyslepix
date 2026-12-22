@@ -1,9 +1,11 @@
 // src/components/AddButton.jsx
 import { useState } from "react";
 import { useCart } from "../store/cart";
+import { useCartEnabled } from "../store/tenantConfig";
 import AddToCartModal from "./AddToCartModal";
 
 export default function AddButton({ product, className = "" }) {
+  const cartEnabled = useCartEnabled();
   const add = useCart((s) => s.add);
   const [qty, setQty] = useState(""); // vacío = agrega 1
   const [busy, setBusy] = useState(false);
@@ -17,7 +19,6 @@ export default function AddButton({ product, className = "" }) {
 
     let n = parseInt(qty, 10);
     if (!Number.isFinite(n) || n <= 0) n = 1;
-console.log(product)
     setBusy(true);
     add(product, n);          // ← ahora add compone lineId con variantId
     setLastQty(n);
@@ -33,6 +34,8 @@ console.log(product)
   const onKeyDown = (e) => {
     if (e.key === "Enter") handleAdd(e);
   };
+
+  if (!cartEnabled) return null;
 
   return (
     <>

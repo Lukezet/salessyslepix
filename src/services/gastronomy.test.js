@@ -91,12 +91,16 @@ test("el predeterminado arranca con el total y se achica al cargar otro medio", 
   assert.equal(chargeAmounts(0.3, { QR: "0.1" }, "Mercado Pago")["Mercado Pago"], 0.2);
 });
 
-test("«Todo» en otro medio no suma dos veces y en el predeterminado vuelve a automático", () => {
-  const typed = fillTyped(1000, { Débito: "400" }, "QR", "Mercado Pago");
-  assert.deepEqual(typed, { Débito: "400", QR: "600" });
-  assert.equal(chargeAmounts(1000, typed, "Mercado Pago")["Mercado Pago"], 0);
-  assert.equal(settlePayment(1000, chargeAmounts(1000, typed, "Mercado Pago")).paid, 1000);
-  assert.deepEqual(fillTyped(1000, { "Mercado Pago": "10", QR: "600" }, "Mercado Pago", "Mercado Pago"), { QR: "600" });
+test("«Todo» pasa el total completo al medio tocado, las veces que haga falta", () => {
+  const total = 12500.75 - 0.1; // saldo sin redondear, como order.total - order.paid
+  let typed = { Débito: "400", QR: "600" };
+  for (const method of ["Efectivo", "Débito", "Mercado Pago"]) {
+    typed = fillTyped(total, method, "Mercado Pago");
+    assert.deepEqual(typed, method === "Mercado Pago" ? {} : { [method]: "12500.65" });
+    const result = settlePayment(total, chargeAmounts(total, typed, "Mercado Pago"));
+    assert.deepEqual(result.payments, [{ method, amount: 12500.65 }]);
+    assert.deepEqual([result.change, result.remaining, result.overpaid], [0, 0, false]);
+  }
 });
 
 test("el predeterminado escrito a mano se respeta, incluso vacío", () => {
