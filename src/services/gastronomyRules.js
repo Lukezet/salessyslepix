@@ -119,7 +119,9 @@ export const missingCost = (row) => (row.cost > 0 ? "Costo incompleto" : NO_COST
 // Las fechas yyyy-MM-dd se muestran como texto: pasarlas por Date las correría un día.
 export const formatDay = (date) => String(date).slice(0, 10).split("-").reverse().join("/");
 export const argentinaToday = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(now);
-export const formatQuantity = (quantity, unit) => `${Number(quantity).toLocaleString("es-AR", { maximumFractionDigits: 3 })} ${unit ?? ""}`.trim();
+// kg, l y las demás medidas no cambian; «unidad» solo queda en singular con 1.
+export const unitLabel = (unit, quantity) => (unit === "unidad" && Number(quantity) !== 1 ? "unidades" : unit ?? "");
+export const formatQuantity = (quantity, unit) => `${Number(quantity).toLocaleString("es-AR", { maximumFractionDigits: 3 })} ${unitLabel(unit, quantity)}`.trim();
 
 // Con costos menores a $ 1 agrega decimales para que nunca se lea $ 0,00.
 export function formatUnitCost(cost) {
@@ -194,8 +196,8 @@ export const resultsSheets = (data, from, to) => [
 const status = (row) => (row.voided ? "Anulado" : "Vigente");
 export const costsSheets = (data) => [
   ["Gastos", data.expenses.map((r) => ({ Fecha: r.date, Categoría: r.category, Detalle: r.detail ?? "", Monto: r.amount, Estado: status(r) }))],
-  ["Compras", data.purchases.map((r) => ({ Fecha: formatDateTime(r.createdAt), Nombre: r.name, Cantidad: r.quantity, Unidad: r.unit, "Total pagado": r.total, "Costo unitario": r.unitCost, Proveedor: r.supplier ?? "", Estado: status(r) }))],
-  ["Pérdidas", data.losses.map((r) => ({ Fecha: formatDateTime(r.createdAt), Nombre: r.name, Cantidad: r.quantity, Unidad: r.unit, Valor: r.value ?? NO_COST, Motivo: r.reason, Estado: status(r) }))],
+  ["Compras", data.purchases.map((r) => ({ Fecha: formatDateTime(r.createdAt), Nombre: r.name, Cantidad: r.quantity, Unidad: unitLabel(r.unit, r.quantity), "Total pagado": r.total, "Costo unitario": r.unitCost, Proveedor: r.supplier ?? "", Estado: status(r) }))],
+  ["Pérdidas", data.losses.map((r) => ({ Fecha: formatDateTime(r.createdAt), Nombre: r.name, Cantidad: r.quantity, Unidad: unitLabel(r.unit, r.quantity), Valor: r.value ?? NO_COST, Motivo: r.reason, Estado: status(r) }))],
 ];
 
 // Importe con signo para las tablas de Resultados.

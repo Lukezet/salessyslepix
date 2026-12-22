@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment, chargeAmounts, fillTyped, arqueoMethods, DEFAULT_PAYMENT_SETTINGS, activeTotal, argentinaToday, costsSheets, formatDay, formatUnitCost, periodDays, productResults, profitBreakdown, resultsSheets, salesChange, shareOfSales } from "./gastronomyRules.js";
+import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment, chargeAmounts, fillTyped, arqueoMethods, DEFAULT_PAYMENT_SETTINGS, activeTotal, argentinaToday, costsSheets, formatDay, formatQuantity, formatUnitCost, periodDays, productResults, profitBreakdown, resultsSheets, salesChange, shareOfSales } from "./gastronomyRules.js";
 
 test("el total aplica descuento sólo a los ítems y suma el envío", () => {
   const items = [{ price: 9800, quantity: 2 }, { price: 5600, quantity: 1 }];
@@ -170,4 +170,10 @@ test("los anulados quedan fuera de los totales pero figuran en el Excel", () => 
   assert.equal(activeTotal(expenses, "amount"), 0.3);
   const [[, rows]] = costsSheets({ expenses, purchases: [], losses: [] });
   assert.deepEqual(rows.map((r) => r.Estado), ["Vigente", "Vigente", "Anulado"]);
+});
+
+test("«unidad» va en plural salvo con 1", () => {
+  assert.equal(formatQuantity(180, "unidad"), "180 unidades");
+  assert.equal(formatQuantity(1, "unidad"), "1 unidad");
+  assert.equal(formatQuantity(0.5, "kg"), "0,5 kg");
 });

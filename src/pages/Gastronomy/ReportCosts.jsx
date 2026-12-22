@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   EXPENSE_CATEGORIES, activeTotal, addExpense, addLoss, addPurchase, argentinaToday, formatDay, formatQuantity, formatUnitCost,
-  getStockItems, updateExpense, voidExpense, voidStockMovement,
+  getStockItems, unitLabel, updateExpense, voidExpense, voidStockMovement,
 } from "../../services/gastronomy";
 import { formatPrice } from "../../utils/format";
 import { formatDateTime } from "../../utils/formatDateTime";
@@ -137,7 +137,7 @@ function StockForm({ kind, onSaved, onClose }) {
   const options = (items ?? []).filter((row) => isPurchase || row.stock > 0);
   const item = options.find((row) => String(row.id) === variantId);
   const unitCost = Number(quantity) > 0 && Number(total) > 0 ? Number(total) / Number(quantity) : null;
-  const option = (row) => <option key={row.id} value={row.id}>{row.name} ({row.unit})</option>;
+  const option = (row) => <option key={row.id} value={row.id}>{row.name} ({unitLabel(row.unit)})</option>;
   const groups = [["Insumos", options.filter((row) => row.isIngredient)], ["Productos que revendés", options.filter((row) => !row.isIngredient)]];
 
   const submit = (event) => {
@@ -158,7 +158,7 @@ function StockForm({ kind, onSaved, onClose }) {
           {groups.map(([label, rows]) => rows.length > 0 && <optgroup key={label} label={label}>{rows.map(option)}</optgroup>)}
         </select></label>
         {item && isPurchase && item.stock === null && <p role="status" className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900">Hoy no controla existencia. Desde esta compra se descuenta al vender y no se va a poder vender sin existencia.</p>}
-        <label className="block text-sm font-semibold">Cantidad{item && ` (${item.unit})`}<input type="number" required min="0.001" max={isPurchase ? 2147483647 : item?.stock} step="0.001" inputMode="decimal" className="inputRan gx-touch mt-1 w-full" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
+        <label className="block text-sm font-semibold">Cantidad{item && ` (${unitLabel(item.unit)})`}<input type="number" required min="0.001" max={isPurchase ? 2147483647 : item?.stock} step="0.001" inputMode="decimal" className="inputRan gx-touch mt-1 w-full" value={quantity} onChange={(e) => setQuantity(e.target.value)} /></label>
         {item && !isPurchase && <p className="text-sm text-slate-600">Hay {formatQuantity(item.stock, item.unit)}.</p>}
         {isPurchase && <>
           <label className="block text-sm font-semibold">Total pagado<input type="number" required min="0.01" max="999999999" step="0.01" inputMode="decimal" className="inputRan gx-touch mt-1 w-full" value={total} onChange={(e) => setTotal(e.target.value)} /></label>
