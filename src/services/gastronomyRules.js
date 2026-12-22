@@ -1,7 +1,8 @@
 import { parseUtc } from "../utils/formatDateTime.js";
 
 // Reglas puras del módulo (sin red) para poder probarlas con node --test.
-export const PAYMENT_METHODS = ["Efectivo", "Transferencia", "Débito", "Crédito", "QR"];
+export const PAYMENT_METHODS = ["Efectivo", "Mercado Pago", "Débito", "Crédito", "Transferencia", "QR"];
+export const DEFAULT_PAYMENT_SETTINGS = { enabled: PAYMENT_METHODS.slice(0, 5), default: "Mercado Pago" };
 export const GASTRONOMY_TABS = [
   { key: "", label: "Mostrador", permission: "orders.create" },
   { key: "mesas", label: "Mesas", permission: "orders.create" },
@@ -27,6 +28,28 @@ export function orderTotals({ items, discountPercent = 0, deliveryFee = 0 }) {
   const discount = round2((subtotal * percent) / 100);
   const fee = Math.max(0, Number(deliveryFee) || 0);
   return { subtotal, discount, fee, total: round2(subtotal - discount + fee) };
+}
+
+const restOf = (total, typed, method) => Math.max(0, round2(total - Object.entries(typed)
+  .reduce((sum, [name, value]) => sum + (name === method ? 0 : Math.max(0, Number(value) || 0)), 0)));
+
+// `typed` guarda sólo lo que cargó la persona; mientras no tenga el predeterminado, este cubre lo que falta.
+export function chargeAmounts(total, typed, defaultMethod) {
+  return defaultMethod in typed ? typed : { ...typed, [defaultMethod]: restOf(total, typed, defaultMethod) };
+}
+
+// «Todo»: el predeterminado vuelve a automático; otro medio toma lo que no está cargado a mano.
+export function fillTyped(total, typed, method, defaultMethod) {
+  if (method !== defaultMethod) return { ...typed, [method]: String(restOf(total, typed, method)) };
+  const next = { ...typed };
+  delete next[method];
+  return next;
+}
+
+// Filas del arqueo: los medios visibles y cualquier otro que tenga importe.
+export function arqueoMethods(enabled, ...amounts) {
+  const all = new Set([...PAYMENT_METHODS, ...amounts.flatMap((map) => Object.keys(map ?? {}))]);
+  return [...all].filter((method) => enabled.includes(method) || amounts.some((map) => Number(map?.[method] ?? 0) !== 0));
 }
 
 // amounts: { Efectivo: 15000, QR: 9180 } con lo que entregó el cliente por medio.

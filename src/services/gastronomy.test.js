@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment } from "./gastronomyRules.js";
+import { channelLabel, mergeRoundLines, minutesSince, numberedTables, tableDue, tableStateLabel, fudoUnit, orderTotals, parseFudoCustomers, parseFudoIngredients, parseFudoProducts, parseMoney, settlePayment, chargeAmounts, fillTyped, arqueoMethods, DEFAULT_PAYMENT_SETTINGS } from "./gastronomyRules.js";
 
 test("el total aplica descuento sólo a los ítems y suma el envío", () => {
   const items = [{ price: 9800, quantity: 2 }, { price: 5600, quantity: 1 }];
@@ -83,4 +83,44 @@ test("los minutos toman la hora de la API como UTC aunque llegue sin Z", () => {
   const now = Date.parse("2026-12-22T13:30:00Z");
   assert.equal(minutesSince("2026-12-22T13:18:00.158676", now), 12);
   assert.equal(minutesSince("2026-12-22T13:18:00Z", now), 12);
+});
+
+test("el predeterminado arranca con el total y se achica al cargar otro medio", () => {
+  assert.deepEqual(chargeAmounts(1000, {}, "Mercado Pago"), { "Mercado Pago": 1000 });
+  assert.deepEqual(chargeAmounts(1000, { Débito: "400" }, "Mercado Pago"), { Débito: "400", "Mercado Pago": 600 });
+  assert.equal(chargeAmounts(0.3, { QR: "0.1" }, "Mercado Pago")["Mercado Pago"], 0.2);
+});
+
+test("«Todo» en otro medio no suma dos veces y en el predeterminado vuelve a automático", () => {
+  const typed = fillTyped(1000, { Débito: "400" }, "QR", "Mercado Pago");
+  assert.deepEqual(typed, { Débito: "400", QR: "600" });
+  assert.equal(chargeAmounts(1000, typed, "Mercado Pago")["Mercado Pago"], 0);
+  assert.equal(settlePayment(1000, chargeAmounts(1000, typed, "Mercado Pago")).paid, 1000);
+  assert.deepEqual(fillTyped(1000, { "Mercado Pago": "10", QR: "600" }, "Mercado Pago", "Mercado Pago"), { QR: "600" });
+});
+
+test("el predeterminado escrito a mano se respeta, incluso vacío", () => {
+  assert.equal(chargeAmounts(1000, { "Mercado Pago": "200", QR: "100" }, "Mercado Pago")["Mercado Pago"], "200");
+  assert.equal(chargeAmounts(1000, { "Mercado Pago": "" }, "Mercado Pago")["Mercado Pago"], "");
+});
+
+test("el efectivo de más da vuelto y el automático queda en 0; Efectivo predeterminado", () => {
+  const over = settlePayment(1000, chargeAmounts(1000, { Efectivo: "1500" }, "Mercado Pago"));
+  assert.equal(over.change, 500);
+  assert.deepEqual(over.payments, [{ method: "Efectivo", amount: 1000 }]);
+  const cash = settlePayment(1000, chargeAmounts(1000, { Débito: "300" }, "Efectivo"));
+  assert.deepEqual(cash.payments, [{ method: "Efectivo", amount: 700 }, { method: "Débito", amount: 300 }]);
+  assert.equal(cash.change, 0);
+});
+
+test("total 0 se confirma sin pagos", () => {
+  const result = settlePayment(0, chargeAmounts(0, {}, "Mercado Pago"));
+  assert.deepEqual([result.payments, result.remaining, result.overpaid], [[], 0, false]);
+});
+
+test("el arqueo muestra los medios visibles y los apagados con importe", () => {
+  const { enabled } = DEFAULT_PAYMENT_SETTINGS;
+  assert.deepEqual(arqueoMethods(enabled, { QR: 0 }), enabled);
+  assert.deepEqual(arqueoMethods(enabled, { QR: 500 }), [...enabled, "QR"]);
+  assert.deepEqual(arqueoMethods(["Efectivo"], { Débito: 0 }, { Débito: 0 }, { Débito: -20 }), ["Efectivo", "Débito"]);
 });

@@ -12,6 +12,12 @@ export async function createGastronomyOrder(payload, requestKey) {
 export async function payOrder(id, payments) {
   return (await axiosClient.post(`${base}/orders/${id}/payments`, { payments })).data;
 }
+export async function getPaymentSettings() {
+  return (await axiosClient.get(`${base}/payment-methods`)).data;
+}
+export async function savePaymentSettings(settings) {
+  return (await axiosClient.put(`${base}/payment-methods`, settings)).data;
+}
 export async function getKitchen() {
   const { data } = await axiosClient.get(`${base}/kitchen`);
   return Array.isArray(data) ? data : [];

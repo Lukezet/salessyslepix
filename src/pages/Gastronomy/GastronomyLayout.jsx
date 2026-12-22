@@ -4,7 +4,7 @@ import { useAuth } from "../../store/auth";
 import { useGastronomyEnabled, useTenantConfig } from "../../store/tenantConfig";
 import { hasPermission } from "../../services/permissions";
 import PrintArea from "./PrintArea";
-import { GASTRONOMY_TABS } from "../../services/gastronomyRules";
+import { DEFAULT_PAYMENT_SETTINGS, GASTRONOMY_TABS, getPaymentSettings } from "../../services/gastronomy";
 import "./gastronomy.css";
 
 export default function GastronomyLayout() {
@@ -16,6 +16,11 @@ export default function GastronomyLayout() {
   const [job, setJob] = useState(null);
   const print = useCallback((kind, data) => setJob({ kind, data }), []);
   useEffect(() => { if (job) window.print(); }, [job]);
+  const canCollect = hasPermission(session, "payments.collect");
+  const [paymentSettings, setPaymentSettings] = useState(); // undefined: cargando
+  useEffect(() => {
+    if (enabled && canCollect) getPaymentSettings().then(setPaymentSettings, () => setPaymentSettings(DEFAULT_PAYMENT_SETTINGS));
+  }, [enabled, canCollect]);
 
   const base = `/${clientSlug}/gastronomia`;
   const tabs = GASTRONOMY_TABS.filter((tab) => hasPermission(session, tab.permission));
@@ -27,7 +32,7 @@ export default function GastronomyLayout() {
   else if (!enabled) body = <p role="alert">El módulo Gastronomía no está activo para esta empresa.</p>;
   else if (!tabs.length || !current) body = <p role="alert">No tenés permiso para usar Gastronomía.</p>;
   else if (!allowed) return <Navigate to={tabs[0].key ? `${base}/${tabs[0].key}` : base} replace />;
-  else body = <Outlet context={{ print }} />;
+  else body = <Outlet context={{ print, paymentSettings: canCollect ? paymentSettings : DEFAULT_PAYMENT_SETTINGS, setPaymentSettings }} />;
 
   return <div className="gx tenant-product tenant-admin"><section className="admin-premium"><div className="admin-shell space-y-4">
     {enabled && <nav aria-label="Gastronomía" className="flex flex-wrap gap-1 border-b border-slate-300 lg:hidden">

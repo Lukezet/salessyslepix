@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
-import { PAYMENT_METHODS, addCashMovement, closeCash, getCurrentCash, openCash } from "../../services/gastronomy";
+import { DEFAULT_PAYMENT_SETTINGS, PAYMENT_METHODS, addCashMovement, arqueoMethods, closeCash, getCurrentCash, openCash } from "../../services/gastronomy";
 import { formatPrice } from "../../utils/format";
 import { formatDateTime } from "../../utils/formatDateTime";
+import { hasPermission } from "../../services/permissions";
+import { useAuth } from "../../store/auth";
 import Modal from "./Modal";
+import PaymentMethodsConfig from "./PaymentMethodsConfig";
 
 const isIn = (kind) => kind === 1 || String(kind).toLowerCase() === "in";
 const amountOk = (value) => value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
 const diffClass = (value) => (value === 0 ? "" : "font-bold text-red-700");
 
 export default function Cash() {
-  const { print } = useOutletContext();
+  const { print, paymentSettings, setPaymentSettings } = useOutletContext();
+  const canManage = useAuth((state) => hasPermission(state, "catalog.manage"));
+  const [configuring, setConfiguring] = useState(false);
+  const { enabled } = paymentSettings ?? DEFAULT_PAYMENT_SETTINGS;
   const [cash, setCash] = useState(undefined); // undefined: cargando · null: sin caja abierta
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,8 +49,8 @@ export default function Cash() {
   const close = () => run(async () => {
     const result = await closeCash(countedNumbers, note.trim());
     const expected = result.expectedByMethod ?? cash.expectedByMethod ?? {};
-    const rows = methods.map((method) => {
-      const real = result.counted?.[method] ?? countedNumbers[method];
+    const rows = arqueoMethods(enabled, expected, result.counted ?? countedNumbers, result.differenceByMethod).map((method) => {
+      const real = result.counted?.[method] ?? countedNumbers[method] ?? 0;
       return { method, expected: expected[method] ?? 0, counted: real, difference: result.differenceByMethod?.[method] ?? real - (expected[method] ?? 0) };
     });
     setClosed({ methods: rows, note: note.trim(), closedAt: new Date().toISOString() });
@@ -56,7 +62,10 @@ export default function Cash() {
   const averageTicket = cash?.ordersCount ? cash.salesTotal / cash.ordersCount : 0;
 
   return <div className="space-y-4">
-    <h1 className="text-2xl font-bold">Caja</h1>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-2xl font-bold">Caja</h1>
+      {canManage && paymentSettings && <button type="button" className="admin-secondary gx-touch px-3" onClick={() => setConfiguring(true)}>Medios de pago</button>}
+    </div>
     {error && <p role="alert" className="rounded-xl border border-red-400 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {closed && <section aria-label="Resumen del cierre" className="admin-glass space-y-2 rounded-2xl p-4">
       <h2 className="text-lg font-bold">Caja cerrada</h2>
@@ -87,7 +96,7 @@ export default function Cash() {
         <section className="admin-glass space-y-2 rounded-2xl p-4" aria-label="Cierre de caja">
           <h2 className="text-lg font-bold">Cerrar caja</h2>
           <table className="w-full text-sm"><thead><tr className="text-left"><th scope="col">Medio</th><th scope="col">Sistema</th><th scope="col">Contado</th><th scope="col" className="text-right">Diferencia</th></tr></thead>
-            <tbody>{methods.map((method) => { const diff = countedNumbers[method] - (expected[method] ?? 0); return <tr key={method}>
+            <tbody>{arqueoMethods(enabled, expected).map((method) => { const diff = countedNumbers[method] - (expected[method] ?? 0); return <tr key={method}>
               <th scope="row" className="py-1 text-left font-normal">{method}</th><td>{formatPrice(expected[method] ?? 0)}</td>
               <td><input type="number" min="0" step="0.01" inputMode="decimal" aria-label={`Contado en ${method}`} className="inputRan gx-touch w-28" value={counted[method] ?? ""} onChange={(e) => setCounted({ ...counted, [method]: e.target.value })} /></td>
               <td className={`text-right ${counted[method] ? diffClass(diff) : ""}`}>{counted[method] ? formatPrice(diff) : "—"}</td></tr>; })}</tbody></table>
@@ -96,6 +105,7 @@ export default function Cash() {
         </section>
       </div>
     </>}
+    {configuring && <PaymentMethodsConfig settings={paymentSettings} onSaved={setPaymentSettings} onClose={() => setConfiguring(false)} />}
     {confirming && <Modal title="¿Cerrar la caja?" onClose={() => setConfirming(false)}>
       <p className="mb-4 text-sm">Se guarda el conteo y la caja no se puede reabrir. Después podés imprimir el resumen.</p>
       <div className="flex justify-end gap-2"><button type="button" className="admin-secondary gx-touch px-4" onClick={() => setConfirming(false)}>Volver</button><button type="button" className="gx-cta" disabled={busy} onClick={close}>{busy ? "Cerrando…" : "Cerrar caja"}</button></div>
