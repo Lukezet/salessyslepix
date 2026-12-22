@@ -13,6 +13,13 @@ const OrdersDashboard = lazy(() => import("./pages/Admin/OrderDashboard"));
 const SearchPage = lazy(() => import("./pages/SearchPage"));
 const TermsPage = lazy(() => import("./pages/TermsPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const CollectionsLayout = lazy(() => import("./pages/Collections/CollectionsLayout"));
+const CollectionsHome = lazy(() => import("./pages/Collections/Home"));
+const CollectionsDue = lazy(() => import("./pages/Collections/Due"));
+const CollectionsCustomers = lazy(() => import("./pages/Collections/Customers"));
+const CollectionsLoans = lazy(() => import("./pages/Collections/Loans"));
+const CollectionsLoanForm = lazy(() => import("./pages/Collections/LoanForm"));
+const CollectionsLoanDetail = lazy(() => import("./pages/Collections/LoanDetail"));
 const GastronomyLayout = lazy(() => import("./pages/Gastronomy/GastronomyLayout"));
 const GastronomyCounter = lazy(() => import("./pages/Gastronomy/Counter"));
 const GastronomyTables = lazy(() => import("./pages/Gastronomy/Tables"));
@@ -87,6 +94,25 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             </RequireAuth>
           }
         />
+        <Route
+          path="cobranzas"
+          element={
+            <RequireAuth>
+              <RequireRole allowed={COMPANY_ROLES}>
+                <CollectionsLayout />
+              </RequireRole>
+            </RequireAuth>
+          }
+        >
+          <Route index element={<CollectionsHome />} />
+          <Route path="cobrar" element={<CollectionsDue />} />
+          <Route path="clientes" element={<CollectionsCustomers />} />
+          <Route path="prestamos" element={<CollectionsLoans />} />
+          <Route path="prestamos/nuevo" element={<CollectionsLoanForm />} />
+          <Route path="prestamos/:id" element={<CollectionsLoanDetail />} />
+          <Route path="prestamos/:id/editar" element={<CollectionsLoanForm />} />
+          <Route path="prestamos/:id/duplicar" element={<CollectionsLoanForm />} />
+        </Route>
         <Route
           path="gastronomia"
           element={

@@ -1,12 +1,14 @@
 // src/admin/AdminPage.jsx
 import { useCallback, useEffect, useMemo, useState,Fragment, } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { getProductsPaginated, deleteProduct, setProductVariantDisabled } from "../../services/catalog";
 import PriceIncreasePanel from "../../components/Admin/PriceIncreasePanel";
 import ProductForm from "../../components/Admin/ProductForm";
 import SidePanel from "../../components/SidePanel";
 import ProductBulkImport from "../../components/Admin/ProductBulkImport";
 import FudoImport from "../../components/Admin/FudoImport";
+import { CollectionsCard } from "../Collections/CollectionsAccess";
+import { useCollectorLanding } from "../Collections/useCollections";
 import { GastronomyCard } from "../Gastronomy/GastronomyAccess";
 import { useTenantConfig } from "../../store/tenantConfig";
 import { moduleAssigned } from "../../services/componentModules";
@@ -411,6 +413,8 @@ function PanelOverview() {
   const { clientSlug } = useParams();
   const realEstate = useTenantConfig(s => s.isLoaded && s.features.realEstate);
   const appointments = useTenantConfig(s => s.isLoaded && moduleAssigned(s.features, "realEstateAppointments", "realEstate"));
+  const landing = useCollectorLanding(clientSlug);
+  if (landing) return <Navigate to={landing} replace />;
   return <section className="admin-premium min-h-full"><div className="admin-shell space-y-6">
     <div>
       <h1 className="admin-title">Panel de administración</h1>
@@ -430,6 +434,7 @@ function PanelOverview() {
         <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Abrir coordinación →</span>
       </Link>}
       <GastronomyCard />
+      <CollectionsCard />
       {storeEnabled && canOrders && <Link to={clientSlug ? `/${clientSlug}/ordersDashboard` : "/ordersDashboard"} className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
         <h2 className="text-lg font-bold text-white">Ventas</h2>
         <p className="mt-2 text-sm text-slate-300">Pedidos recibidos, estados y seguimiento de entregas.</p>

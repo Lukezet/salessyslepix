@@ -7,6 +7,7 @@ export const DEFAULT_FEATURES = Object.freeze({
   store: false,
   storeInternal: false,
   gastronomy: false,
+  collections: false,
   realEstate: false,
   vehicles: false,
   interactiveMap: false,
@@ -67,6 +68,7 @@ function normalizeFeatures(config) {
     storeInternal: Boolean(source.storeInternal ?? source.StoreInternal ?? false),
     store: Boolean(source.store ?? source.Store ?? source.shop ?? false),
     gastronomy: Boolean(source.gastronomy ?? source.Gastronomy),
+    collections: Boolean(source.collections ?? source.Collections),
     realEstate: Boolean(source.realEstate ?? source.RealEstate ?? source.real_estate),
     vehicles: Boolean(source.vehicles ?? source.Vehicles),
     interactiveMap: Boolean(source.interactiveMap ?? source.InteractiveMap ?? source.map),
@@ -131,7 +133,7 @@ export const useTenantConfig = create((set, get) => ({
         config,
         features: normalizeFeatures(config),
         branding: normalizeBranding(config),
-        gastronomyFor: null,
+        privateFor: null,
         isLoaded: true,
         isLoading: false,
       });
@@ -147,20 +149,20 @@ export const useTenantConfig = create((set, get) => ({
     }
   },
 
-  // El perfil público no expone `gastronomy`: se lee de la config autenticada, sólo desde pantallas de gestión.
-  gastronomyFor: null,
-  gastronomyPending: null,
-  loadGastronomy: async () => {
+  // El perfil público no expone los módulos internos: se leen de la config autenticada, sólo desde pantallas de gestión.
+  privateFor: null,
+  privatePending: null,
+  loadPrivateModules: async () => {
     const slug = get().config?.slug;
-    if (!slug || get().gastronomyFor === slug || get().gastronomyPending === slug) return;
-    set({ gastronomyPending: slug });
+    if (!slug || get().privateFor === slug || get().privatePending === slug) return;
+    set({ privatePending: slug });
     try {
-      const gastronomy = normalizeFeatures(await getTenantConfig()).gastronomy;
-      if (get().config?.slug === slug) set((state) => ({ gastronomyFor: slug, features: { ...state.features, gastronomy } }));
+      const { gastronomy, collections } = normalizeFeatures(await getTenantConfig());
+      if (get().config?.slug === slug) set((state) => ({ privateFor: slug, features: { ...state.features, gastronomy, collections } }));
     } catch {
       // Sin lectura confiable (p. ej. 401 antes de iniciar sesión) se permite reintentar.
     } finally {
-      if (get().gastronomyPending === slug) set({ gastronomyPending: null });
+      if (get().privatePending === slug) set({ privatePending: null });
     }
   },
 
@@ -189,14 +191,17 @@ export function useFeature(feature) {
 }
 
 // null mientras se resuelve; sólo usar en pantallas con sesión iniciada.
-export function useGastronomyEnabled(active) {
+function usePrivateModule(key, active) {
   const slug = useTenantConfig((state) => state.config?.slug);
-  const ready = useTenantConfig((state) => state.gastronomyFor === slug && Boolean(slug));
-  const enabled = useTenantConfig((state) => state.features.gastronomy);
+  const ready = useTenantConfig((state) => state.privateFor === slug && Boolean(slug));
+  const enabled = useTenantConfig((state) => state.features[key]);
   // La config autenticada solo se pide con sesión de personal, para no disparar 401 a visitantes.
-  useEffect(() => { if (active) useTenantConfig.getState().loadGastronomy(); }, [slug, active]);
+  useEffect(() => { if (active) useTenantConfig.getState().loadPrivateModules(); }, [slug, active]);
   return ready ? enabled : null;
 }
+
+export const useGastronomyEnabled = (active) => usePrivateModule("gastronomy", active);
+export const useCollectionsEnabled = (active) => usePrivateModule("collections", active);
 
 // Ausente = encendido: solo se apaga con storeCart en false.
 export function useCartEnabled() {

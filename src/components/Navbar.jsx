@@ -24,6 +24,7 @@ import AgentScheduleDialog from "./realestate/AgentScheduleDialog";
 import { isVisitorPreview as getVisitorPreviewMode } from "../utils/visitorPreview";
 import { MODULES, independentBlockEnabled, moduleAssigned } from "../services/componentModules";
 import { hasPermission, COMPANY_ROLES } from "../services/permissions";
+import { useCollectionsStaffItems } from "../pages/Collections/useCollections";
 import { useGastronomyStaffItems } from "../pages/Gastronomy/useGastronomyStaffItems";
 
 export default function Navbar() {
@@ -183,6 +184,7 @@ export default function Navbar() {
   const userName = useAuth((s) => s.userName);
   const logout = useAuth((s) => s.logout);
   const gastronomyItems = useGastronomyStaffItems(clientSlug, Boolean(canManage));
+  const collectionsItems = useCollectionsStaffItems(clientSlug, Boolean(canManage));
   // Accesos de gestión: una sola lista para el menú lateral (escritorio) y el menú móvil.
   // Para sumar un grupo nuevo (p. ej. «Local») basta agregar entradas aquí.
   const staffItems = [
@@ -191,6 +193,7 @@ export default function Navbar() {
     canManage && storeEnabled && canProducts && { key: "products", group: "Tienda", label: "Productos", icon: Package, to: productsHref, tour: "portal-products" },
     canManage && storeEnabled && canInventory && { key: "inventory", group: "Tienda", label: "Stock", icon: Boxes, to: clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory" },
     ...gastronomyItems,
+    ...collectionsItems,
     showCoordinatorNavigation && { key: "coordination", group: "Inmuebles", label: "Coordinar", icon: CalendarCheck, to: coordinatorHref, tour: "portal-coordinator" },
     showAgentSchedule && { key: "agent-schedule", group: "Inmuebles", label: "Coordinar", icon: CalendarCheck, tour: "portal-agent-schedule", onClick: () => { setOpen(false); setAgentScheduleOpen(true); } },
     canManage && hasPermission(session, "users.manage") && { key: "users", label: "Usuarios", icon: Users, to: clientSlug ? `/${clientSlug}/admin?section=users` : "/admin?section=users" },

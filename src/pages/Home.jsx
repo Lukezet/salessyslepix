@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { useCollectionsHomeLanding } from "./Collections/useCollections";
 import { getCategories } from "../services/catalog";
 import PropertyMap from "../components/realestate/PropertyMap";
 import PublicationDrafts from "../components/publications/PublicationDrafts";
@@ -14,6 +15,8 @@ import HomeCategoryEditor from "../components/HomeCategoryEditor";
 
 export default function Home() {
   const tenantPath = useTenantPath();
+  const { clientSlug } = useParams();
+  const collectionsHref = useCollectionsHomeLanding(clientSlug);
   const [cats, setCats] = useState([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState(null);
@@ -114,6 +117,8 @@ export default function Home() {
         )}
       </div>
     );
+
+  if (collectionsHref) return <Navigate to={collectionsHref} replace />;
 
   if (!storeCategoriesEnabled) {
     return (
