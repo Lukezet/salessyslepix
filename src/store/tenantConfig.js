@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { create } from "zustand";
 import { getPublicCompanyProfile, getTenantConfig, updateTenantConfig, uploadTenantLogo } from "../services/tenantConfig";
 import { getFallbackCompanyBySlug } from "../services/companies";
@@ -5,6 +6,7 @@ import { getFallbackCompanyBySlug } from "../services/companies";
 export const DEFAULT_FEATURES = Object.freeze({
   store: false,
   storeInternal: false,
+  gastronomy: false,
   realEstate: false,
   vehicles: false,
   interactiveMap: false,
@@ -64,6 +66,7 @@ function normalizeFeatures(config) {
     ...DEFAULT_FEATURES,
     storeInternal: Boolean(source.storeInternal ?? source.StoreInternal ?? false),
     store: Boolean(source.store ?? source.Store ?? source.shop ?? false),
+    gastronomy: Boolean(source.gastronomy ?? source.Gastronomy),
     realEstate: Boolean(source.realEstate ?? source.RealEstate ?? source.real_estate),
     vehicles: Boolean(source.vehicles ?? source.Vehicles),
     interactiveMap: Boolean(source.interactiveMap ?? source.InteractiveMap ?? source.map),
@@ -128,6 +131,7 @@ export const useTenantConfig = create((set, get) => ({
         config,
         features: normalizeFeatures(config),
         branding: normalizeBranding(config),
+        gastronomyFor: null,
         isLoaded: true,
         isLoading: false,
       });
@@ -140,6 +144,23 @@ export const useTenantConfig = create((set, get) => ({
         isLoaded: true,
         isLoading: false,
       });
+    }
+  },
+
+  // El perfil público no expone `gastronomy`: se lee de la config autenticada, sólo desde pantallas de gestión.
+  gastronomyFor: null,
+  gastronomyPending: null,
+  loadGastronomy: async () => {
+    const slug = get().config?.slug;
+    if (!slug || get().gastronomyFor === slug || get().gastronomyPending === slug) return;
+    set({ gastronomyPending: slug });
+    try {
+      const gastronomy = normalizeFeatures(await getTenantConfig()).gastronomy;
+      if (get().config?.slug === slug) set((state) => ({ gastronomyFor: slug, features: { ...state.features, gastronomy } }));
+    } catch {
+      // Sin lectura confiable (p. ej. 401 antes de iniciar sesión) se permite reintentar.
+    } finally {
+      if (get().gastronomyPending === slug) set({ gastronomyPending: null });
     }
   },
 
@@ -165,6 +186,16 @@ export const useTenantConfig = create((set, get) => ({
 
 export function useFeature(feature) {
   return useTenantConfig((state) => Boolean(state.features[feature]));
+}
+
+// null mientras se resuelve; sólo usar en pantallas con sesión iniciada.
+export function useGastronomyEnabled(active) {
+  const slug = useTenantConfig((state) => state.config?.slug);
+  const ready = useTenantConfig((state) => state.gastronomyFor === slug && Boolean(slug));
+  const enabled = useTenantConfig((state) => state.features.gastronomy);
+  // La config autenticada solo se pide con sesión de personal, para no disparar 401 a visitantes.
+  useEffect(() => { if (active) useTenantConfig.getState().loadGastronomy(); }, [slug, active]);
+  return ready ? enabled : null;
 }
 
 export function useTenantBranding() {

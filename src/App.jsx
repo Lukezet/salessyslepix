@@ -95,14 +95,14 @@ function TenantFooter({ config, tenantName, clientSlug }) {
 }
 
 function PublicPortalSkeleton() {
-  return <main className="min-h-dvh bg-slate-950 p-4 text-slate-100 sm:p-7" aria-busy="true" aria-label="Cargando portal">
+  return <main className="min-h-dvh bg-white p-4 text-neutral-700 sm:p-7" aria-busy="true" aria-label="Cargando portal">
     <div className="mx-auto max-w-6xl animate-pulse space-y-7">
-      <div className="flex h-14 items-center justify-between rounded-b-2xl border border-slate-700/70 bg-slate-900 px-5">
-        <div className="h-6 w-32 rounded bg-slate-700" />
-        <div className="h-8 w-24 rounded-full bg-slate-800" />
+      <div className="flex h-14 items-center justify-between rounded-b-2xl border border-neutral-200 bg-neutral-100 px-5">
+        <div className="h-6 w-32 rounded bg-neutral-300" />
+        <div className="h-8 w-24 rounded-full bg-neutral-200" />
       </div>
-      <section className="space-y-4 py-6"><div className="h-10 max-w-xl rounded-lg bg-slate-800" /><div className="h-5 max-w-2xl rounded bg-slate-800" /><div className="h-5 max-w-xl rounded bg-slate-800" /></section>
-      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900"><div className="h-44 bg-slate-800" /><div className="space-y-3 p-5"><div className="h-5 w-3/4 rounded bg-slate-700" /><div className="h-4 w-full rounded bg-slate-800" /><div className="h-4 w-2/3 rounded bg-slate-800" /></div></div>)}</section>
+      <section className="space-y-4 py-6"><div className="h-10 max-w-xl rounded-lg bg-neutral-200" /><div className="h-5 max-w-2xl rounded bg-neutral-200" /><div className="h-5 max-w-xl rounded bg-neutral-200" /></section>
+      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((item) => <div key={item} className="overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100"><div className="h-44 bg-neutral-200" /><div className="space-y-3 p-5"><div className="h-5 w-3/4 rounded bg-neutral-300" /><div className="h-4 w-full rounded bg-neutral-200" /><div className="h-4 w-2/3 rounded bg-neutral-200" /></div></div>)}</section>
     </div>
   </main>;
 }

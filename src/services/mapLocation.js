@@ -19,3 +19,13 @@ export function resolveInitialMapLocation(province) {
   return { latitude: match.latitude, longitude: match.longitude, zoom: match.zoom,
     region: match.name, capital: match.capital, country: "Argentina", source: "company" };
 }
+
+// Límites [[sur, oeste], [norte, este]] de las ubicaciones válidas, o null si no hay.
+// Se ignoran null, vacíos y 0,0 (isla nula), que estirarían la vista hasta el océano.
+export function markerBounds(markers) {
+  const points = markers.map((m) => [m.latitude, m.longitude].map((v) => (v === null || v === "" ? NaN : Number(v))))
+    .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0));
+  if (!points.length) return null;
+  const lats = points.map((p) => p[0]), lngs = points.map((p) => p[1]);
+  return [[Math.min(...lats), Math.min(...lngs)], [Math.max(...lats), Math.max(...lngs)]];
+}

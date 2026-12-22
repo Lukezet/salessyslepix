@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from "react";
 import { useParams } from "react-router-dom";
+import { navActive } from "../../services/railAccent";
 import { useTenantBranding, useTenantConfig } from "../../store/tenantConfig";
 
 const CSS_VARIABLES = {
@@ -45,6 +46,9 @@ export default function TenantBranding() {
     Object.entries(CSS_VARIABLES).forEach(([key, variable]) => {
       root.style.setProperty(variable, theme[key]);
     });
+    const active = navActive(theme.primary, theme.footer, theme.primaryHover, theme.onPrimary);
+    root.style.setProperty("--tenant-nav-active-bg", active.bg);
+    root.style.setProperty("--tenant-nav-active-text", active.text);
     root.style.setProperty("--tenant-logo-url", logoUrl ? `url("${logoUrl}")` : "none");
     const href = faviconHref(logoUrl, isPublicPortal);
     const favicon = document.querySelector("#app-favicon") ?? document.querySelector("link[rel~='icon']");

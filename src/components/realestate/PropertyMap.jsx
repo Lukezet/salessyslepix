@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Building2, BriefcaseBusiness, House, MapPinned, Navigation, Store, Warehouse, WavesLadder } from "lucide-react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useInitialMapLocation } from "../../hooks/useInitialMapLocation";
+import { markerBounds } from "../../services/mapLocation";
 import { getPublicPropertyMapMarkers } from "../../services/realEstateMap";
 import { useTenantConfig } from "../../store/tenantConfig";
 
@@ -39,6 +40,16 @@ function markerIcon(operation, propertyType) {
 
 function googleMapsUrl(latitude, longitude) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${latitude},${longitude}`)}`;
+}
+
+// Encuadra las ubicaciones válidas; con un solo punto (o repetidos) maxZoom evita el zoom máximo.
+function FitMarkers({ markers }) {
+  const map = useMap();
+  useEffect(() => {
+    const bounds = markerBounds(markers);
+    if (bounds) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+  }, [map, markers]);
+  return null;
 }
 
 export default function PropertyMap({ companySlug, refreshKey = 0 }) {
@@ -94,10 +105,11 @@ export default function PropertyMap({ companySlug, refreshKey = 0 }) {
           </label>
       </div>
       {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
-      <div className="mt-4 h-[420px] overflow-hidden rounded-xl border border-neutral-200">
+      <div className="relative isolate z-0 mt-4 h-[420px] overflow-hidden rounded-xl border border-neutral-200">
         {!initialLocation ? <div className="grid h-full place-items-center text-sm text-neutral-600">Preparando el mapa…</div> : (
-      <MapContainer key={`${companySlug}:${initialLocation.region ?? "default"}`} center={[initialLocation.latitude, initialLocation.longitude]} zoom={initialLocation.zoom} zoomControl={false} scrollWheelZoom className="h-full w-full" aria-label={`Mapa de inmuebles en ${operationLabel}`}>
+      <MapContainer key={`${companySlug}:${initialLocation.region ?? "default"}`} center={[initialLocation.latitude, initialLocation.longitude]} zoom={initialLocation.zoom} scrollWheelZoom={false} className="h-full w-full" aria-label={`Mapa de inmuebles en ${operationLabel}`}>
             <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+            <FitMarkers markers={visibleMarkers} />
             {visibleMarkers.map((marker) => {
               const iconKey = `${marker.operation}:${marker.propertyType}`;
               if (!icons.has(iconKey)) icons.set(iconKey, markerIcon(marker.operation, marker.propertyType));

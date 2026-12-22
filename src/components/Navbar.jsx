@@ -1,7 +1,7 @@
 import { moduleDictionary } from "../services/moduleDictionary";
 import GuideButton from "./guides/GuideButton";
 // Navbar.jsx
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   NavLink,
@@ -9,10 +9,12 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
+import { LogOut, LayoutDashboard, Receipt, Package, Boxes, CalendarCheck, Users, Search, ShoppingCart, Menu, X } from "lucide-react";
+import TenantSidebar from "./TenantSidebar";
 import { useCart } from "../store/cart";
 import { useAuth } from "../store/auth";
 import { useUsdRate } from "../store/usdRate";
-import { useTenantBranding, useTenantConfig } from "../store/tenantConfig";
+import { useGastronomyEnabled, useTenantBranding, useTenantConfig } from "../store/tenantConfig";
 import userIcon from "../assets/user.png";
 import userOut from "../assets/logout.png";
 import Login from "./auth/Login";
@@ -20,15 +22,22 @@ import ForcePasswordChangeModal from "./auth/ForcePasswordChangeModal";
 import DolarRefreshModal from "./DolarRefreshModal";
 import AgentScheduleDialog from "./realestate/AgentScheduleDialog";
 import { isVisitorPreview as getVisitorPreviewMode } from "../utils/visitorPreview";
-import { MODULES, independentBlockEnabled } from "../services/componentModules";
+import { MODULES, independentBlockEnabled, moduleAssigned } from "../services/componentModules";
 import { hasPermission, COMPANY_ROLES } from "../services/permissions";
+import { useGastronomyStaffItems } from "../pages/Gastronomy/useGastronomyStaffItems";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [usdOpen, setUsdOpen] = useState(false);
   const [agentScheduleOpen, setAgentScheduleOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [term, setTerm] = useState("");
+  const searchToggle = useRef(null);
+  const mobileSearch = useRef(null);
+  useEffect(() => {
+    if (searchOpen) mobileSearch.current?.querySelector("input")?.focus();
+  }, [searchOpen]);
   const location = useLocation();
   const { clientSlug } = useParams();
   const isAuth = useAuth((s) => s.isAuthenticated);
@@ -134,14 +143,13 @@ export default function Navbar() {
   const canOrders = hasPermission(session, "orders.read");
   const canProducts = hasPermission(session, "catalog.manage");
   const canInventory = hasPermission(session, "inventory.read");
-  const canUsers = hasPermission(session, "users.manage");
   const companyPanelHref = clientSlug ? `/${clientSlug}/admin?section=panel` : "/admin?section=panel";
   const configuredTenant = useTenantConfig((s) => s.config);
   const tenantIsLoaded = useTenantConfig((s) => s.isLoaded);
   const storeInternal = useTenantConfig((s) => s.features.storeInternal);
   const featureStoreEnabled = useTenantConfig((s) => s.features.store);
   const realEstateEnabled = useTenantConfig((s) => s.features.realEstate);
-  const appointmentsEnabled = useTenantConfig((s) => s.features.appointments);
+  const appointmentsEnabled = useTenantConfig((s) => moduleAssigned(s.features, "realEstateAppointments", "realEstate"));
   const componentSettings = useTenantConfig((s) => s.features.components);
   const storeEnabled =
     !isPublicClientPortal ||
@@ -151,12 +159,16 @@ export default function Navbar() {
   const showStoreNavigation = !isPlatformAdmin && storeEnabled && (!storeInternal || hasPermission(session, "orders.create")) && Boolean(componentSettings?.storeCart ?? true);
   const tenantFeatures = useTenantConfig((s) => s.features);
   const words = moduleDictionary({ ...tenantFeatures, store: storeEnabled });
-  const showDollarQuote = tenantIsLoaded &&
+  // Gastronomía no usa cotización. Sin slug, la config cargada ya es la autenticada.
+  const gastronomyEnabled = useGastronomyEnabled(Boolean(canManage));
+  const noGastronomy = configuredTenant?.slug ? gastronomyEnabled === false : !tenantFeatures.gastronomy;
+  const showDollarQuote = tenantIsLoaded && noGastronomy &&
     (!isPublicClientPortal || configuredTenant?.slug?.toLowerCase() === clientSlug?.toLowerCase()) &&
     MODULES.some(({ key }) => independentBlockEnabled(tenantFeatures, "dollarQuote", key));
   const showCoordinatorNavigation =
     !isPlatformAdmin &&
     realEstateEnabled &&
+    appointmentsEnabled &&
     isAuth &&
     roles?.some((role) =>
       ["RealEstateCoordinator", "Admin", "PlatformAdmin"].includes(role),
@@ -170,10 +182,24 @@ export default function Navbar() {
     !roles?.some((role) => ["RealEstateCoordinator", "Admin", "PlatformAdmin"].includes(role));
   const userName = useAuth((s) => s.userName);
   const logout = useAuth((s) => s.logout);
+  const gastronomyItems = useGastronomyStaffItems(clientSlug, Boolean(canManage));
+  // Accesos de gestión: una sola lista para el menú lateral (escritorio) y el menú móvil.
+  // Para sumar un grupo nuevo (p. ej. «Local») basta agregar entradas aquí.
+  const staffItems = [
+    canManage && { key: "panel", label: "Gestión", icon: LayoutDashboard, to: companyPanelHref },
+    canManage && storeEnabled && canOrders && { key: "orders", group: "Tienda", label: "Ventas", icon: Receipt, to: ordersHref, tour: "portal-orders" },
+    canManage && storeEnabled && canProducts && { key: "products", group: "Tienda", label: "Productos", icon: Package, to: productsHref, tour: "portal-products" },
+    canManage && storeEnabled && canInventory && { key: "inventory", group: "Tienda", label: "Stock", icon: Boxes, to: clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory" },
+    ...gastronomyItems,
+    showCoordinatorNavigation && { key: "coordination", group: "Inmuebles", label: "Coordinar", icon: CalendarCheck, to: coordinatorHref, tour: "portal-coordinator" },
+    showAgentSchedule && { key: "agent-schedule", group: "Inmuebles", label: "Coordinar", icon: CalendarCheck, tour: "portal-agent-schedule", onClick: () => { setOpen(false); setAgentScheduleOpen(true); } },
+    canManage && hasPermission(session, "users.manage") && { key: "users", label: "Usuarios", icon: Users, to: clientSlug ? `/${clientSlug}/admin?section=users` : "/admin?section=users" },
+  ].filter(Boolean);
   const { logoUrl } = useTenantBranding();
   const tenantName = useTenantConfig(
     (s) => s.config?.name ?? (clientSlug || "LePix"),
   );
+  const initials = tenantName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
   const onSearchSubmit = (e) => {
     e.preventDefault();
@@ -184,325 +210,144 @@ export default function Navbar() {
       `${clientSlug ? `/${clientSlug}` : ""}/search?q=${encodeURIComponent(q)}`,
     );
     setOpen(false);
+    setSearchOpen(false);
+  };
+  const openLogin = () => {
+    if (isVisitorPreview) return;
+    setLoginOpen(true);
+    setOpen(false);
   };
 
-  return (
-    <header data-app-navbar
-      className={`${isPlatformAdmin ? "admin-navbar" : "tenant-header"} sticky top-0 z-[1000] rounded-b-xl sm:rounded-br-full`}
+  // Logo completo del cliente; sin logo, sus iniciales y el nombre. Misma pieza en la barra móvil y el menú lateral.
+  const brand = (
+    <Link
+      to={homeHref}
+      onClick={goHome}
+      aria-label={`Ir al inicio de ${tenantName}`}
+      className="tenant-brand"
     >
-      <div
-        className={`relative h-14 min-w-0 items-center gap-2 ${isPlatformAdmin ? "flex w-full justify-between px-4 sm:px-12" : isPublicClientPortal ? "flex px-3 xl:mr-12 xl:grid xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : "flex px-3 xl:mr-12"}`}
+      {logoUrl ? (
+        <img src={logoUrl} alt="" />
+      ) : (
+        <>
+          <span className="tenant-brand-initials" aria-hidden="true">{initials}</span>
+          <span className="tenant-brand-name">{tenantName}</span>
+        </>
+      )}
+    </Link>
+  );
+
+  const searchForm = (
+    <form
+      onSubmit={onSearchSubmit}
+      data-tour="portal-search" role="search"
+      className="relative w-full"
+    >
+      <input
+        type="text"
+        value={term}
+        onChange={(e) => {
+          if (!isVisitorPreview) setTerm(e.target.value);
+        }}
+        disabled={isVisitorPreview}
+        readOnly={isVisitorPreview}
+        tabIndex={isVisitorPreview ? -1 : undefined}
+        placeholder={words.searchPlaceholder} aria-label={words.searchTitle}
+        autoComplete="off"
+        className={`w-full rounded-full inputRan text-ellipsis ${term ? "pr-18!" : "pr-11!"} text-sm focus:outline-none focus:ring text-neutral-900 placeholder:text-neutral-500`}
+      />
+      {term && (
+        <button
+          type="button"
+          aria-label="Limpiar búsqueda"
+          disabled={isVisitorPreview}
+          onClick={() => setTerm("")}
+          className="absolute right-10 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-neutral-900 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      )}
+      <button
+        type="submit"
+        aria-label="Buscar"
+        disabled={isVisitorPreview}
+        className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-neutral-900 hover:bg-gray-100"
       >
-        {isPlatformAdmin && (
-          <Link
-            to="/admin?section=clients"
-            className="inline-flex items-center gap-2 font-bold tracking-tight text-slate-50"
-            aria-label="Ir al inicio de APIGRAFA"
-          >
-            <span className="grid size-8 place-items-center rounded-lg border border-sky-300/30 bg-sky-300/10 text-sky-200" aria-hidden="true">
-              <svg viewBox="0 0 24 24" className="size-4 fill-current"><path d="M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z" /></svg>
-            </span>
-            <span>APIGRAFA</span>
-          </Link>
-        )}
+        <Search className="h-5 w-5" aria-hidden="true" />
+      </button>
+    </form>
+  );
 
-        {isPublicClientPortal && (
-          <Link
-            to={homeHref}
-            onClick={goHome}
-            aria-label={`Ir al inicio de ${tenantName}`}
-            className="absolute left-1/2 shrink-0 -translate-x-1/2 active:scale-95 transition xl:static xl:col-start-2 xl:row-start-1 xl:translate-x-0"
-          >
-            {logoUrl ? (
-              <img
-                src={logoUrl}
-                alt={tenantName}
-                className="h-10 max-w-36 object-contain"
-              />
-            ) : (
-              <span className="text-base font-bold uppercase tracking-[.08em]">
-                {tenantName}
-              </span>
-            )}
-          </Link>
-        )}
-
-        {/* Buscador (desktop) */}
-        {!isPlatformAdmin && (
-          <div className="hidden w-auto min-w-0 flex-1 items-center gap-2 px-2 xl:col-start-1 xl:row-start-1 xl:flex">
-            <form
-              onSubmit={onSearchSubmit}
-              data-tour="portal-search" role="search"
-              className="relative w-full max-w-sm"
-            >
-              <input
-                type="text"
-                value={term}
-                onChange={(e) => {
-                  if (!isVisitorPreview) setTerm(e.target.value);
-                }}
-                disabled={isVisitorPreview}
-                readOnly={isVisitorPreview}
-                tabIndex={isVisitorPreview ? -1 : undefined}
-                placeholder={words.searchPlaceholder} aria-label={words.searchTitle}
-                autoComplete="off"
-                className="w-full rounded-full inputRan px-3 py-2 pr-24 text-sm focus:outline-none focus:ring"
-              />
-              {term && (
-                <button
-                  type="button"
-                  aria-label="Limpiar búsqueda"
-                  disabled={isVisitorPreview}
-                  onClick={() => setTerm("")}
-                  className="absolute right-12 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 6 12 12M18 6 6 18" />
-                  </svg>
-                </button>
-              )}
-              <button
-                type="submit"
-                disabled={isVisitorPreview}
-                className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full hover:bg-gray-50 hover:border-2 hover:border-[var(--tenant-color-primary)]"
-              >
-                <svg
-                  fill="#000000"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 1920 1920"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path d="M790.588 1468.235c-373.722 0-677.647-303.924-677.647-677.647 0-373.722 303.925-677.647 677.647-677.647 373.723 0 677.647 303.925 677.647 677.647 0 373.723-303.924 677.647-677.647 677.647Zm596.781-160.715c120.396-138.692 193.807-319.285 193.807-516.932C1581.176 354.748 1226.428 0 790.588 0S0 354.748 0 790.588s354.748 790.588 790.588 790.588c197.647 0 378.24-73.411 516.932-193.807l516.028 516.142 79.963-79.963-516.142-516.028Z" />
-                </svg>
-              </button>
-            </form>
-            {canManage && showDollarQuote && (
-              <div className="relative shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setUsdOpen((value) => !value)}
-                  className="tenant-usd-trigger"
-                  aria-expanded={usdOpen}
-                  aria-controls="usd-rate-popover"
-                  title="Cotización del dólar blue"
-                >
-                  <span>$ USD</span>
-                </button>
-                {usdOpen && (
-                  <div id="usd-rate-popover" className="tenant-usd-popover">
-                    <div className="tenant-usd-heading">
-                      <span className="tenant-usd-popover-icon" aria-hidden="true">$</span>
-                      <div><p>Tipo de cambio</p><strong>Dólar blue</strong></div>
-                      <span className="tenant-usd-status"><i />Actual</span>
-                    </div>
-                    <div className="tenant-usd-rate">
-                      <span>Cotización</span>
-                      <strong className="tabular-nums">{usdRate != null ? usdRate.toLocaleString("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : "—"}</strong>
-                      <small>ARS</small>
-                    </div>
-                    {roles?.some(role => ["Admin", "PlatformAdmin"].includes(role)) && <button
-                      type="button"
-                      onClick={handleOpenModal}
-                      className="tenant-usd-update"
-                    >
-                      <span aria-hidden="true">↻</span> Actualizar cotización
-                    </button>}
-                  </div>
-                )}
-              </div>
-            )}
+  const usdQuote = canManage && showDollarQuote && (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        onClick={() => setUsdOpen((value) => !value)}
+        className="tenant-usd-trigger"
+        aria-expanded={usdOpen}
+        aria-controls="usd-rate-popover"
+        title="Cotización del dólar blue"
+      >
+        <span>USD</span><b className="tabular-nums">{usdRate != null ? usdRate.toLocaleString("es-AR", { maximumFractionDigits: 0 }) : "—"}</b>
+      </button>
+      {usdOpen && (
+        <div id="usd-rate-popover" className="tenant-usd-popover">
+          <div className="tenant-usd-heading">
+            <span className="tenant-usd-popover-icon" aria-hidden="true">$</span>
+            <div><p>Tipo de cambio</p><strong>Dólar blue</strong></div>
+            <span className="tenant-usd-status"><i />Actual</span>
           </div>
-        )}
-
-        {!isPlatformAdmin && !isPublicClientPortal && (
-          <Link
-            to={homeHref}
-            onClick={goHome}
-            className="font-bold text-2xl select-none ml-4 sm:ml-0 active:scale-95 transition"
+          <div className="tenant-usd-rate">
+            <span>Cotización</span>
+            <strong className="tabular-nums">{usdRate != null ? usdRate.toLocaleString("es-AR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : "—"}</strong>
+            <small>ARS</small>
+          </div>
+          {roles?.some(role => ["Admin", "PlatformAdmin"].includes(role)) && <button
+            type="button"
+            onClick={handleOpenModal}
+            className="tenant-usd-update"
           >
-            {logoUrl ? (
-              <img
-                src={logoUrl}
-                alt={tenantName}
-                className="h-10 max-w-32 object-contain"
-              />
-            ) : (
-              tenantName
-            )}
-          </Link>
-        )}
+            <span aria-hidden="true">↻</span> Actualizar cotización
+          </button>}
+        </div>
+      )}
+    </div>
+  );
 
-        {/* carrito mobile */}
-        {showStoreNavigation && (
-          <NavLink
-            data-tour="portal-cart" to={cartHref}
-            className="relative xl:hidden"
-          >
-            <span className="relative flex h-8 w-8">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={1.5}
-                stroke="currentColor"
-                className="size-8"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
-                />
-              </svg>
-              <span className="absolute bottom-0 right-0 grid h-5 min-w-5 translate-x-1/4 translate-y-1/2 place-items-center rounded-full bg-green-900 px-1 text-[11px] font-semibold leading-none text-white">
-                {total}
-              </span>
-            </span>
-          </NavLink>
-        )}
-        {/* Modal */}
-        <DolarRefreshModal
-          open={openRefresh}
-          onClose={handleCloseModal}
-          onConfirm={handleConfirmRefresh}
-          allowManual={Boolean(hasPlatformAdminRole)}
-        />
+  const adminBar = (
+    <header data-app-navbar className="admin-navbar sticky top-0 z-[1000] rounded-b-xl">
+      <div className="relative flex h-14 w-full min-w-0 items-center justify-between gap-2 px-4 sm:px-12">
+        <Link
+          to="/admin?section=clients"
+          className="inline-flex items-center gap-2 font-bold tracking-tight text-slate-50"
+          aria-label="Ir al inicio de APIGRAFA"
+        >
+          <span className="grid size-8 place-items-center rounded-lg border border-sky-300/30 bg-sky-300/10 text-sky-200" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="size-4 fill-current"><path d="M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm11 0h7v7h-7v-7Z" /></svg>
+          </span>
+          <span>APIGRAFA</span>
+        </Link>
         <button
           aria-label={open ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={open}
-          data-tour="portal-menu"
           aria-controls="mobile-menu"
           className="xl:hidden inline-flex shrink-0 items-center justify-center w-10 h-10 rounded-md active:scale-95 transition"
           onClick={() => setOpen((o) => !o)}
         >
-          <span className="relative block w-6 h-4 cursor-pointer">
-            <span
-              className={
-                "absolute left-0 top-0 h-[2px] w-6 bg-black transition-transform duration-300 " +
-                (open ? "translate-y-[6px] rotate-45" : "")
-              }
-            />
-            <span
-              className={
-                "absolute left-0 top-1/2 -translate-y-1/2 h-[2px] w-6 bg-black transition-all duration-300 " +
-                (open ? "opacity-0" : "opacity-100")
-              }
-            />
-            <span
-              className={
-                "absolute left-0 bottom-0 h-[2px] w-6 bg-black transition-transform duration-300 " +
-                (open ? "-translate-y-[6px] -rotate-45" : "")
-              }
-            />
-          </span>
+          <Menu aria-hidden="true" />
         </button>
-
-        {/* Nav desktop */}
-        <nav
-          className={`${isPlatformAdmin ? "admin-nav" : "tenant-nav"} ml-auto hidden shrink-0 items-center font-semibold xl:col-start-3 xl:row-start-1 xl:justify-self-end xl:flex`}
-        >
-          {isAuth && !isPlatformAdmin && !isVisitorPreview && <GuideButton tour="portal" />}
-          {hasPlatformAdminRole && !isPlatformAdmin && (
-            <NavLink to={panelHref}>Panel</NavLink>
-          )}
-          {!isPlatformAdmin && (
-            <NavLink
-              to={homeHref}
-              onClick={goHome}
-              className="transition active:scale-95"
-            >
-              Inicio
-            </NavLink>
-          )}
-          {showCoordinatorNavigation && (
-            <NavLink data-tour="portal-coordinator" to={coordinatorHref} className="transition active:scale-95">
-              Coordinar
-            </NavLink>
-          )}
-          {showAgentSchedule && (
-            <button type="button" data-tour="portal-agent-schedule" onClick={() => setAgentScheduleOpen(true)} className="transition active:scale-95">
-              Coordinar
-            </button>
-          )}
-          {isPlatformAdmin && (
-            <NavLink
-              to="/admin?section=clients"
-              className="transition active:scale-95"
-            >
-              Clientes
-            </NavLink>
-          )}
-          {isPlatformAdmin && (
-            <NavLink to="/admin?section=modules" className="transition active:scale-95">
-              Módulos
-            </NavLink>
-          )}
-          {canManage && <NavLink to={companyPanelHref} className="transition active:scale-95">Gestión</NavLink>}
-          {canUsers && !isPlatformAdmin && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=users` : companyPanelHref} className="transition active:scale-95">Usuarios</NavLink>}
-          {canManage && storeEnabled && (
-            <>
-              {canOrders && <NavLink data-tour="portal-orders" to={ordersHref} className="transition active:scale-95">
-                Ventas
-              </NavLink>}
-
-              {canProducts && <NavLink data-tour="portal-products" to={productsHref} className="transition active:scale-95">
-                Productos
-              </NavLink>}
-              {canInventory && !canProducts && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"}>Inventario</NavLink>}
-            </>
-          )}
-
-          {showStoreNavigation && (
-            <NavLink
-              data-tour="portal-cart" to={cartHref}
-              className="relative transition active:scale-95"
-            >
-              <span className="relative flex h-8 w-8">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={1.5}
-                  stroke="currentColor"
-                  className="size-8"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
-                  />
-                </svg>
-                <span className="absolute bottom-0 right-0 grid h-5 min-w-5 translate-x-1/4 translate-y-1/2 place-items-center rounded-full bg-green-900 px-1 text-[11px] font-semibold leading-none text-white">
-                  {total}
-                </span>
-              </span>
-            </NavLink>
-          )}
-
-          {/* Login / Usuario */}
+        <nav className="admin-nav ml-auto hidden shrink-0 items-center font-semibold xl:flex">
+          <NavLink to="/admin?section=clients" className="transition active:scale-95">Clientes</NavLink>
+          <NavLink to="/admin?section=modules" className="transition active:scale-95">Módulos</NavLink>
           {!isAuth ? (
             <button
-              onClick={() => !isVisitorPreview && setLoginOpen(true)}
+              onClick={openLogin}
+              aria-label="Iniciar sesión"
               disabled={isVisitorPreview}
               aria-disabled={isVisitorPreview}
-              className={isPlatformAdmin
-                ? `inline-flex h-9 w-9 shrink-0 self-center items-center justify-center rounded-full transition admin-navbar-action ${isVisitorPreview ? "cursor-not-allowed opacity-60" : "hover:opacity-90 active:scale-95 cursor-pointer"}`
-                : `tenant-account-action inputRan inline-flex h-10 shrink-0 self-center items-center justify-center rounded-full border transition ${isVisitorPreview ? "cursor-not-allowed opacity-60" : "hover:opacity-90 active:scale-95 cursor-pointer"}`}
-              style={isPlatformAdmin ? { alignSelf: "center" } : { alignSelf: "center", padding: "6px 1rem" }}
+              className={`inline-flex h-9 w-9 shrink-0 self-center items-center justify-center rounded-full transition admin-navbar-action ${isVisitorPreview ? "cursor-not-allowed opacity-60" : "hover:opacity-90 active:scale-95 cursor-pointer"}`}
             >
-              <img
-                src={userIcon}
-                alt=""
-                className="h-5 w-5 transition hover:scale-110 active:scale-90"
-              />
+              <img src={userIcon} alt="" className="h-5 w-5 transition hover:scale-110 active:scale-90" />
             </button>
           ) : (
             <div className="flex items-center gap-2">
@@ -511,179 +356,200 @@ export default function Navbar() {
                 onClick={logout}
                 title="Cerrar sesión"
                 aria-label="Cerrar sesión"
-                className={isPlatformAdmin
-                  ? "inline-flex h-9 w-9 shrink-0 self-center items-center justify-center rounded-full transition active:scale-95 cursor-pointer admin-navbar-action"
-                  : "tenant-account-action inputRan inline-flex h-10 shrink-0 self-center items-center justify-center rounded-full border transition active:scale-95 cursor-pointer hover:opacity-90"}
-                style={isPlatformAdmin ? { alignSelf: "center" } : { alignSelf: "center", padding: "6px 1rem" }}
+                className="inline-flex h-9 w-9 shrink-0 self-center items-center justify-center rounded-full transition active:scale-95 cursor-pointer admin-navbar-action"
               >
-                <img
-                  src={userOut}
-                  alt=""
-                  className={`w-5 h-5 hover:scale-110 transition active:scale-90 ${isPlatformAdmin ? "brightness-0 invert" : ""}`}
-                />
+                <img src={userOut} alt="" className="w-5 h-5 hover:scale-110 transition active:scale-90 brightness-0 invert" />
               </button>
             </div>
           )}
         </nav>
       </div>
-
-      {/* Menú móvil */}
       <div
         id="mobile-menu"
         className={
-          "xl:hidden bg-white overflow-hidden transition-all duration-300 " +
-          (open ? "max-h-72 opacity-100" : "max-h-0 opacity-0")
+          "xl:hidden bg-white transition-all duration-300 " +
+          (open ? "max-h-[calc(100dvh-3.5rem)] overflow-y-auto opacity-100" : "max-h-0 overflow-hidden opacity-0")
         }
       >
-        <div
-          className={`${isPlatformAdmin ? "admin-navbar" : "tenant-header"} pl-2 flex flex-col`}
-        >
-          {/* Buscador (mobile) */}
-          {!isPlatformAdmin && (
-            <form
-              onSubmit={onSearchSubmit}
-              data-tour="portal-search" role="search"
-              className="p-2 pr-4 cursor-auto"
-            >
-              <input
-                type="text"
-                value={term}
-                onChange={(e) => {
-                  if (!isVisitorPreview) setTerm(e.target.value);
-                }}
-                disabled={isVisitorPreview}
-                readOnly={isVisitorPreview}
-                tabIndex={isVisitorPreview ? -1 : undefined}
-                placeholder={words.searchPlaceholder} aria-label={words.searchTitle}
-                autoComplete="off"
-                className="w-full inputRan rounded-full shadow-xl px-3 py-2 text-sm focus:outline-none focus:ring focus:ring-white"
-              />
-            </form>
-          )}
-
-          {hasPlatformAdminRole && !isPlatformAdmin && (
-            <NavLink
-              to={panelHref}
-              className="hover:bg-white rounded-l-full p-2"
-              onClick={() => setOpen(false)}
-            >
-              Panel
-            </NavLink>
-          )}
-          {!isPlatformAdmin && (
-            <NavLink
-              to={homeHref}
-              className="hover:bg-white rounded-l-full p-2"
-              onClick={goHome}
-            >
-              Inicio
-            </NavLink>
-          )}
-          {showCoordinatorNavigation && (
-            <NavLink
-              data-tour="portal-coordinator" to={coordinatorHref}
-              className="hover:bg-white rounded-l-full p-2"
-              onClick={() => setOpen(false)}
-            >
-              Coordinar
-            </NavLink>
-          )}
-          {showAgentSchedule && (
-            <button
-              type="button"
-              className="hover:bg-white rounded-l-full p-2 text-left"
-              data-tour="portal-agent-schedule" onClick={() => { setOpen(false); setAgentScheduleOpen(true); }}
-            >
-              Coordinar
-            </button>
-          )}
-          {showStoreNavigation && (
-            <NavLink
-              data-tour="portal-cart" to={cartHref}
-              className="hover:bg-white rounded-l-full p-2"
-              onClick={() => setOpen(false)}
-            >
-              Carrito ({total})
-            </NavLink>
-          )}
-          {isPlatformAdmin && (
-            <NavLink
-              to="/admin?section=clients"
-              className="hover:bg-white rounded-l-full p-2"
-              onClick={() => setOpen(false)}
-            >
-              Clientes
-            </NavLink>
-          )}
-          {isPlatformAdmin && (
-            <NavLink
-              to="/admin?section=modules"
-              className="hover:bg-white rounded-l-full p-2"
-              onClick={() => setOpen(false)}
-            >
-              Módulos
-            </NavLink>
-          )}
-          {canManage && <NavLink to={companyPanelHref} className="p-2" onClick={() => setOpen(false)}>Gestión</NavLink>}
-          {canUsers && !isPlatformAdmin && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=users` : companyPanelHref} className="p-2" onClick={() => setOpen(false)}>Usuarios</NavLink>}
-          {canManage && storeEnabled && (
-            <>
-              {canProducts && <NavLink
-                data-tour="portal-products" to={productsHref}
-                className="hover:bg-white rounded-l-full p-2"
-                onClick={() => setOpen(false)}
-              >
-                Productos
-              </NavLink>}
-              {canOrders && <NavLink
-                data-tour="portal-orders" to={ordersHref}
-                className="hover:bg-white rounded-l-full p-2 mb-2"
-                onClick={() => setOpen(false)}
-              >
-                Ventas
-              </NavLink>}
-              {canInventory && !canProducts && <NavLink to={clientSlug ? `/${clientSlug}/admin?section=inventory` : "/admin?section=inventory"} className="p-2" onClick={() => setOpen(false)}>Inventario</NavLink>}
-            </>
-          )}
-
+        <div className="admin-navbar pl-2 pb-3 flex flex-col">
+          <NavLink to="/admin?section=clients" className="mobile-nav-item" onClick={() => setOpen(false)}>Clientes</NavLink>
+          <NavLink to="/admin?section=modules" className="mobile-nav-item" onClick={() => setOpen(false)}>Módulos</NavLink>
           {!isAuth ? (
             <button
-              onClick={() => {
-                if (!isVisitorPreview) {
-                  setLoginOpen(true);
-                  setOpen(false);
-                }
-              }}
+              onClick={openLogin}
               disabled={isVisitorPreview}
               aria-disabled={isVisitorPreview}
-              className={`text-left rounded-l-full p-2 mb-2 ${isVisitorPreview ? "cursor-not-allowed opacity-60" : "hover:bg-white"}`}
+              className={`mobile-nav-item text-left ${isVisitorPreview ? "cursor-not-allowed opacity-60" : ""}`}
             >
-              Login
+              Iniciar sesión
             </button>
           ) : (
-            <button
-              onClick={() => {
-                logout();
-                setOpen(false);
-              }}
-              className="text-left flex items-center hover:bg-white rounded-l-full p-2 mb-2"
-            >
-              Salir ({userName}){" "}
-              <img
-                src={userOut}
-                alt=""
-                className=" ml-2 w-5 h-5 hover:scale-110 transition active:scale-90"
-              />
+            <button onClick={() => { logout(); setOpen(false); }} className="mobile-nav-item text-left flex items-center">
+              Salir ({userName}) <LogOut className="ml-2 h-5 w-5" aria-hidden="true" />
             </button>
           )}
         </div>
       </div>
+    </header>
+  );
 
+  const cartBadge = (
+    <span className="absolute -right-2 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-green-900 px-1 text-[11px] font-semibold leading-none text-white">
+      {total}
+    </span>
+  );
+
+  return (
+    <>
+      {isPlatformAdmin ? adminBar : (
+        <>
+          {/* Teléfono y tablet (< lg): barra fina. En escritorio todo vive en el menú lateral. */}
+          <header data-app-navbar className="tenant-header sticky top-0 z-[1000] rounded-b-xl lg:hidden">
+            <div className="flex h-14 min-w-0 items-center gap-1 px-3">
+              <div className="mr-auto min-w-0">{brand}</div>
+              <button
+                ref={searchToggle}
+                type="button"
+                aria-label="Buscar"
+                aria-expanded={searchOpen}
+                aria-controls="mobile-search"
+                className="tenant-bar-button"
+                onClick={() => setSearchOpen((o) => !o)}
+              >
+                <Search aria-hidden="true" />
+              </button>
+              {showStoreNavigation && (
+                <NavLink data-tour="portal-cart" to={cartHref} aria-label={`Carrito (${total})`} className="tenant-bar-button relative">
+                  <span className="relative flex">
+                    <ShoppingCart aria-hidden="true" />
+                    {cartBadge}
+                  </span>
+                </NavLink>
+              )}
+              <button
+                aria-label={open ? "Cerrar menú" : "Abrir menú"}
+                aria-expanded={open}
+                data-tour="portal-menu"
+                aria-controls="mobile-menu"
+                className="tenant-bar-button"
+                onClick={() => setOpen((o) => !o)}
+              >
+                {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+              </button>
+            </div>
+            {searchOpen && (
+              <div
+                id="mobile-search"
+                ref={mobileSearch}
+                className="px-3 pb-3"
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return;
+                  setSearchOpen(false);
+                  searchToggle.current?.focus();
+                }}
+              >
+                {searchForm}
+              </div>
+            )}
+
+            <div
+              id="mobile-menu"
+              className={
+                "bg-white transition-all duration-300 " +
+                (open
+                  ? "max-h-[calc(100dvh-3.5rem)] overflow-y-auto opacity-100"
+                  : "max-h-0 overflow-hidden opacity-0")
+              }
+            >
+              <div className="tenant-header pl-2 pb-3 flex flex-col">
+                {hasPlatformAdminRole && (
+                  <NavLink to={panelHref} className="mobile-nav-item" onClick={() => setOpen(false)}>
+                    Panel
+                  </NavLink>
+                )}
+                <NavLink to={homeHref} className="mobile-nav-item" onClick={goHome}>
+                  Inicio
+                </NavLink>
+                {showStoreNavigation && (
+                  <NavLink to={cartHref} className="mobile-nav-item" onClick={() => setOpen(false)}>
+                    Carrito ({total})
+                  </NavLink>
+                )}
+                {staffItems.map(({ key, label, to, onClick, tour }) =>
+                  to ? (
+                    <NavLink key={key} data-tour={tour} to={to} className="mobile-nav-item" onClick={() => setOpen(false)}>
+                      {label}
+                    </NavLink>
+                  ) : (
+                    <button key={key} type="button" data-tour={tour} className="mobile-nav-item text-left" onClick={onClick}>
+                      {label}
+                    </button>
+                  ),
+                )}
+
+                {!isAuth ? (
+                  <button
+                    onClick={openLogin}
+                    disabled={isVisitorPreview}
+                    aria-disabled={isVisitorPreview}
+                    className={`mobile-nav-item text-left ${isVisitorPreview ? "cursor-not-allowed opacity-60" : ""}`}
+                  >
+                    Iniciar sesión
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => {
+                      logout();
+                      setOpen(false);
+                    }}
+                    className="mobile-nav-item text-left flex items-center"
+                  >
+                    Salir ({userName}){" "}
+                    <LogOut className="ml-2 h-5 w-5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </header>
+
+          <TenantSidebar
+            brand={brand}
+            tools={
+              <div className="tenant-sidebar-tools">
+                {searchForm}
+                {usdQuote}
+                {showStoreNavigation && (
+                  <NavLink data-tour="portal-cart" to={cartHref} className="tenant-sidebar-item">
+                    <ShoppingCart aria-hidden="true" />
+                    <span>Carrito</span>
+                    <b className="tenant-sidebar-count tabular-nums">{total}</b>
+                  </NavLink>
+                )}
+              </div>
+            }
+            items={staffItems}
+            isAuth={isAuth}
+            userName={userName}
+            platformPanelHref={hasPlatformAdminRole ? panelHref : undefined}
+            onLogin={openLogin}
+            onLogout={logout}
+            loginDisabled={isVisitorPreview}
+          />
+          {isAuth && !isVisitorPreview && <GuideButton tour="portal" />}
+        </>
+      )}
+
+      <DolarRefreshModal
+        open={openRefresh}
+        onClose={handleCloseModal}
+        onConfirm={handleConfirmRefresh}
+        allowManual={Boolean(hasPlatformAdminRole)}
+      />
       {agentScheduleOpen && <AgentScheduleDialog onClose={() => setAgentScheduleOpen(false)} />}
 
       {/* Modal Login */}
       <Login open={loginOpen} onClose={() => setLoginOpen(false)} />
       <ForcePasswordChangeModal />
-    </header>
+    </>
   );
 }

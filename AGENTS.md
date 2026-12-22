@@ -11,7 +11,8 @@
 
 ## Dirección visual — Administración premium
 
-- Las pantallas bajo `/admin` usan el sistema visual `admin-premium`, aislado del portal público y de la identidad configurable de cada cliente.
+- Todo lo que está dentro de un cliente (`/:clientSlug/...`, incluidos `/:clientSlug/admin?...` y `/:clientSlug/ordersDashboard`) usa la identidad visual de ese cliente (variables `--tenant-*`). `AdminPage` envuelve esas pantallas en `tenant-product tenant-admin` (superficie clara con marca, definida en `index.css`); no copiar clases por página.
+- El sistema oscuro `admin-premium` queda solo para la consola global de plataforma en `/admin` (Clientes, Módulos, Crear empresa), aislada de la identidad de cada cliente. «Panel» abre esa consola; «Gestión» abre el resumen de la empresa actual, también para `PlatformAdmin`.
 - Para `PlatformAdmin`, la navegación superior usa `admin-navbar`: no mostrar el nombre del tenant ni aplicar el color de marca del portal público.
 - El módulo `store` agrupa catálogo, categorías, carrito, ventas y cotización de dólar. Su visibilidad debe depender de la feature flag y el backend mantiene la validación de acceso.
 - Al crear una empresa, el logo cargado se persiste con la empresa y se reutiliza en la tarjeta administrativa, el encabezado del portal y su favicon. La paleta extraída debe permanecer asociada a esa misma empresa.

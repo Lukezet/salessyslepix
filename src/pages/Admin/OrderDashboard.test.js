@@ -32,10 +32,10 @@ test("sales, products and price panels open below the navbar, resize and close w
         builder.onResolve({ filter: /services\/catalog$/ }, () => ({ path: "catalog", namespace: "fixture" }));
         builder.onResolve({ filter: /store\/tenantConfig$/ }, () => ({ path: "tenant", namespace: "fixture" }));
         builder.onResolve({ filter: /store\/auth$/ }, () => ({ path: "auth", namespace: "fixture" }));
-        builder.onResolve({ filter: /components\/Admin\/(ProductForm|ProductBulkImport|PriceIncreasePanel)$/ }, () => ({ path: "child", namespace: "fixture" }));
+        builder.onResolve({ filter: /components\/Admin\/(ProductForm|ProductBulkImport|PriceIncreasePanel|FudoImport)$/ }, () => ({ path: "child", namespace: "fixture" }));
         builder.onResolve({ filter: /^\.\/(ClientsPage|ClientCreatePage|CoordinatorSchedulePage|InventoryPage|ModulesPage|UsersPage|IngredientsPage)$/ }, () => ({ path: "child", namespace: "fixture" }));
         builder.onLoad({ filter: /.*/, namespace: "fixture" }, args => ({ contents: args.path === "tenant"
-          ? 'export const useTenantConfig = selector => selector({ config: { name: "PuroHumo" }, isLoaded: true, features: globalThis.__salesFeatures });'
+          ? 'export const useTenantConfig = selector => selector({ config: { name: "PuroHumo" }, isLoaded: true, features: globalThis.__salesFeatures }); export const useGastronomyEnabled = () => false;'
           : args.path === "auth" ? 'export const useAuth = selector => selector({ roles: ["Admin"] });'
           : args.path === "child" ? 'export default function FixtureForm() { return null; }'
           : `export const getOrders = async () => ({ items: [{ id: 2, state: "Approved", customerName: "Juan Díaz", customerPhone: "5492641234567", createdAt: "2026-11-13T12:00:00Z", total: 5000, details: [{ id: 1, productVariantId: 1, productName: "Hamburguesa", quantity: 1, unitPrice: 5000, totalPrice: 5000 }] }], page: 1, totalPages: 1, totalCount: 1 });

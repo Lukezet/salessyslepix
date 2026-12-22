@@ -1,12 +1,15 @@
 // src/admin/AdminPage.jsx
 import { useCallback, useEffect, useMemo, useState,Fragment, } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { getProductsPaginated, deleteProduct, setProductVariantDisabled } from "../../services/catalog";
 import PriceIncreasePanel from "../../components/Admin/PriceIncreasePanel";
 import ProductForm from "../../components/Admin/ProductForm";
 import SidePanel from "../../components/SidePanel";
 import ProductBulkImport from "../../components/Admin/ProductBulkImport";
+import FudoImport from "../../components/Admin/FudoImport";
+import { GastronomyCard } from "../Gastronomy/GastronomyAccess";
 import { useTenantConfig } from "../../store/tenantConfig";
+import { moduleAssigned } from "../../services/componentModules";
 import ClientsPage from "./ClientsPage";
 import ClientCreatePage from "./ClientCreatePage";
 import CoordinatorSchedulePage from "./CoordinatorSchedulePage";
@@ -143,9 +146,8 @@ const filtered = useMemo(() => {
   return (
     <section className="admin-premium tenant-product"><div className="admin-shell space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-        <div className="flex-1"><h1 className="admin-title">Gestión de productos.</h1><p className="admin-subtitle mt-3">Inventario, variantes y precios con una vista clara para operar rápido.</p></div>
+        <div className="flex-1"><h1 className="admin-title">Gestión de productos</h1><p className="admin-subtitle mt-3">Inventario, variantes y precios con una vista clara para operar rápido.</p></div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link to="?section=inventory" className="admin-secondary px-3 py-3">Stock y promos</Link>
           {hasPermission(session, "inventory.read") && <Link to="?section=ingredients" className="admin-secondary px-3 py-3">Insumos</Link>}
           <button className="admin-secondary px-3 py-3" onClick={() => setShowIncrease(true)}>Aumentos</button>
           <input
@@ -161,6 +163,7 @@ const filtered = useMemo(() => {
       {err && <div className="rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-100">{err}</div>}
 
       {storeEnabled && <ProductBulkImport onImported={load} />}
+      {storeEnabled && <FudoImport onImported={load} />}
 
       {/* LISTA */}
       {loading ? (
@@ -359,7 +362,7 @@ const filtered = useMemo(() => {
       {/* PANEL DE AUMENTOS */}
       {showIncrease && (
         <SidePanel label="Aumentos de precio" onClose={() => setShowIncrease(false)}>
-          <div className="absolute right-0 top-0 bottom-0 w-full xl:w-[1200px] bg-white shadow-xl overflow-y-auto overscroll-contain p-4"
+          <div className="absolute right-0 top-0 bottom-0 w-full xl:w-[1200px] max-w-full bg-white shadow-xl overflow-y-auto overscroll-contain p-4"
                onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-medium">Aumentos de precio</h2>
@@ -404,10 +407,13 @@ function PanelOverview() {
   const canCatalog = hasPermission(session, "catalog.manage");
   const canInventory = hasPermission(session, "inventory.read");
   const canUsers = hasPermission(session, "users.manage");
+  const canOrders = hasPermission(session, "orders.read");
+  const { clientSlug } = useParams();
   const realEstate = useTenantConfig(s => s.isLoaded && s.features.realEstate);
+  const appointments = useTenantConfig(s => s.isLoaded && moduleAssigned(s.features, "realEstateAppointments", "realEstate"));
   return <section className="admin-premium min-h-full"><div className="admin-shell space-y-6">
     <div>
-      <h1 className="admin-title">Panel de administración.</h1>
+      <h1 className="admin-title">Panel de administración</h1>
       <p className="admin-subtitle mt-3">Elegí qué parte de tu operación querés gestionar.</p>
     </div>
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -418,33 +424,40 @@ function PanelOverview() {
         <p className="mt-2 text-sm text-slate-300">Catálogo, variantes, stock y aumentos de precios.</p>
         <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Gestionar productos →</span>
       </Link>}
-      {realEstate && session.roles.some(role => ["Admin", "PlatformAdmin", "RealEstateCoordinator"].includes(role)) && <Link to="?section=coordination" className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
+      {realEstate && appointments && session.roles.some(role => ["Admin", "PlatformAdmin", "RealEstateCoordinator"].includes(role)) && <Link to="?section=coordination" className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
         <h2 className="text-lg font-bold text-white">Coordinación</h2>
         <p className="mt-2 text-sm text-slate-300">Disponibilidad de asesores, visitas y agenda semanal.</p>
         <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Abrir coordinación →</span>
       </Link>}
-      <div className="admin-glass rounded-2xl p-6">
-        <h2 className="text-lg font-bold text-white">Operación</h2>
-        <p className="mt-2 text-sm text-slate-300">Usá la navegación superior para acceder a Ventas, Inicio y los módulos habilitados.</p>
-      </div>
+      <GastronomyCard />
+      {storeEnabled && canOrders && <Link to={clientSlug ? `/${clientSlug}/ordersDashboard` : "/ordersDashboard"} className="admin-glass rounded-2xl p-6 transition hover:-translate-y-0.5 hover:border-sky-300/50">
+        <h2 className="text-lg font-bold text-white">Ventas</h2>
+        <p className="mt-2 text-sm text-slate-300">Pedidos recibidos, estados y seguimiento de entregas.</p>
+        <span className="mt-5 inline-block text-sm font-semibold text-sky-200">Ver ventas →</span>
+      </Link>}
     </div>
   </div></section>;
 }
 
-export default function AdminPage() {
+function AdminSections({ platform }) {
   const [searchParams] = useSearchParams();
   const section = searchParams.get("section");
-  const isPlatformAdmin = useAuth((state) => state.roles.includes("PlatformAdmin"));
   const session = useAuth(s => s);
-  if (section === "clients" && isPlatformAdmin) return <ClientsPage />;
-  if (section === "clients-new" && isPlatformAdmin) return <ClientCreatePage />;
+  if (section === "clients" && platform) return <ClientsPage />;
+  if (section === "clients-new" && platform) return <ClientCreatePage />;
   if (section === "users") return <UsersPage />;
   if (section === "coordination" && session.roles.some(role => ["Admin", "PlatformAdmin", "RealEstateCoordinator"].includes(role))) return <CoordinatorSchedulePage />;
-  if (section === "modules" && isPlatformAdmin) return <ModulesPage />;
+  if (section === "modules" && platform) return <ModulesPage />;
   if (section === "inventory" && hasPermission(session, "inventory.read")) return <InventoryPage />;
   if (section === "ingredients" && hasPermission(session, "inventory.read")) return <IngredientsPage />;
   if (section === "products" && hasPermission(session, "catalog.manage")) return <ProductAdminPage />;
-  if (section === "panel") return isPlatformAdmin ? <ClientsPage /> : <PanelOverview />;
-  if (isPlatformAdmin) return <ClientsPage />;
-  return <PanelOverview />;
+  return platform ? <ClientsPage /> : <PanelOverview />;
+}
+
+// Dentro de un cliente (/:clientSlug/admin) todo usa la marca del cliente; la consola oscura es solo /admin.
+export default function AdminPage() {
+  const { clientSlug } = useParams();
+  const isPlatformAdmin = useAuth((state) => state.roles.includes("PlatformAdmin"));
+  const content = <AdminSections platform={isPlatformAdmin && !clientSlug} />;
+  return clientSlug ? <div className="tenant-product tenant-admin">{content}</div> : content;
 }

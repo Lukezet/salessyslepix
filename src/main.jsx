@@ -13,6 +13,12 @@ const OrdersDashboard = lazy(() => import("./pages/Admin/OrderDashboard"));
 const SearchPage = lazy(() => import("./pages/SearchPage"));
 const TermsPage = lazy(() => import("./pages/TermsPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const GastronomyLayout = lazy(() => import("./pages/Gastronomy/GastronomyLayout"));
+const GastronomyCounter = lazy(() => import("./pages/Gastronomy/Counter"));
+const GastronomyTables = lazy(() => import("./pages/Gastronomy/Tables"));
+const GastronomyKitchen = lazy(() => import("./pages/Gastronomy/Kitchen"));
+const GastronomyCash = lazy(() => import("./pages/Gastronomy/Cash"));
+const GastronomyReports = lazy(() => import("./pages/Gastronomy/Reports"));
 
 import RequireAuth from "./components/auth/RequireAuth";
 import RequireRole from "./components/auth/RequireRole";
@@ -20,7 +26,7 @@ import { COMPANY_ROLES } from "./services/permissions";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <BrowserRouter>
-    <Suspense fallback={<main className="grid min-h-dvh place-items-center bg-slate-950 text-slate-100" aria-busy="true">Cargando…</main>}>
+    <Suspense fallback={<main className="grid min-h-dvh place-items-center bg-white text-neutral-700" aria-busy="true">Cargando…</main>}>
       <Routes>
       <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
       <Route path="/" element={<App />}>
@@ -81,6 +87,22 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             </RequireAuth>
           }
         />
+        <Route
+          path="gastronomia"
+          element={
+            <RequireAuth>
+              <RequireRole allowed={COMPANY_ROLES}>
+                <GastronomyLayout />
+              </RequireRole>
+            </RequireAuth>
+          }
+        >
+          <Route index element={<GastronomyCounter />} />
+          <Route path="mesas" element={<GastronomyTables />} />
+          <Route path="cocina" element={<GastronomyKitchen />} />
+          <Route path="caja" element={<GastronomyCash />} />
+          <Route path="reportes" element={<GastronomyReports />} />
+        </Route>
       </Route>
       </Routes>
     </Suspense>
