@@ -243,7 +243,7 @@ export default function Navbar() {
         tabIndex={isVisitorPreview ? -1 : undefined}
         placeholder={words.searchPlaceholder} aria-label={words.searchTitle}
         autoComplete="off"
-        className="w-full rounded-full inputRan px-3 py-2 pr-16 text-sm focus:outline-none focus:ring text-neutral-900 placeholder:text-neutral-500"
+        className={`w-full rounded-full inputRan text-ellipsis ${term ? "pr-18!" : "pr-11!"} text-sm focus:outline-none focus:ring text-neutral-900 placeholder:text-neutral-500`}
       />
       {term && (
         <button
