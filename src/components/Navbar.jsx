@@ -14,7 +14,7 @@ import TenantSidebar from "./TenantSidebar";
 import { useCart } from "../store/cart";
 import { useAuth } from "../store/auth";
 import { useUsdRate } from "../store/usdRate";
-import { useTenantBranding, useTenantConfig } from "../store/tenantConfig";
+import { useGastronomyEnabled, useTenantBranding, useTenantConfig } from "../store/tenantConfig";
 import userIcon from "../assets/user.png";
 import userOut from "../assets/logout.png";
 import Login from "./auth/Login";
@@ -159,7 +159,10 @@ export default function Navbar() {
   const showStoreNavigation = !isPlatformAdmin && storeEnabled && (!storeInternal || hasPermission(session, "orders.create")) && Boolean(componentSettings?.storeCart ?? true);
   const tenantFeatures = useTenantConfig((s) => s.features);
   const words = moduleDictionary({ ...tenantFeatures, store: storeEnabled });
-  const showDollarQuote = tenantIsLoaded &&
+  // Gastronomía no usa cotización. Sin slug, la config cargada ya es la autenticada.
+  const gastronomyEnabled = useGastronomyEnabled(Boolean(canManage));
+  const noGastronomy = configuredTenant?.slug ? gastronomyEnabled === false : !tenantFeatures.gastronomy;
+  const showDollarQuote = tenantIsLoaded && noGastronomy &&
     (!isPublicClientPortal || configuredTenant?.slug?.toLowerCase() === clientSlug?.toLowerCase()) &&
     MODULES.some(({ key }) => independentBlockEnabled(tenantFeatures, "dollarQuote", key));
   const showCoordinatorNavigation =

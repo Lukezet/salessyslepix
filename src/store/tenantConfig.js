@@ -131,6 +131,7 @@ export const useTenantConfig = create((set, get) => ({
         config,
         features: normalizeFeatures(config),
         branding: normalizeBranding(config),
+        gastronomyFor: null,
         isLoaded: true,
         isLoading: false,
       });
@@ -148,16 +149,18 @@ export const useTenantConfig = create((set, get) => ({
 
   // El perfil público no expone `gastronomy`: se lee de la config autenticada, sólo desde pantallas de gestión.
   gastronomyFor: null,
+  gastronomyPending: null,
   loadGastronomy: async () => {
     const slug = get().config?.slug;
-    if (!slug || get().gastronomyFor === slug) return;
-    set({ gastronomyFor: slug });
+    if (!slug || get().gastronomyFor === slug || get().gastronomyPending === slug) return;
+    set({ gastronomyPending: slug });
     try {
       const gastronomy = normalizeFeatures(await getTenantConfig()).gastronomy;
-      if (get().config?.slug === slug) set((state) => ({ features: { ...state.features, gastronomy } }));
+      if (get().config?.slug === slug) set((state) => ({ gastronomyFor: slug, features: { ...state.features, gastronomy } }));
     } catch {
       // Sin lectura confiable (p. ej. 401 antes de iniciar sesión) se permite reintentar.
-      if (get().gastronomyFor === slug) set({ gastronomyFor: null });
+    } finally {
+      if (get().gastronomyPending === slug) set({ gastronomyPending: null });
     }
   },
 
