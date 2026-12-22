@@ -198,6 +198,11 @@ export function useGastronomyEnabled(active) {
   return ready ? enabled : null;
 }
 
+// Ausente = encendido: solo se apaga con storeCart en false.
+export function useCartEnabled() {
+  return useTenantConfig((state) => Boolean(state.features.components?.storeCart ?? true));
+}
+
 export function useTenantBranding() {
   return useTenantConfig((state) => state.branding);
 }

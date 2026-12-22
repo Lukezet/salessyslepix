@@ -1,5 +1,6 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../store/cart";
+import { useCartEnabled, useTenantConfig } from "../store/tenantConfig";
 import { formatPrice } from "../utils/format";
 import { useTenantPath } from "../utils/tenantPath";
 import { displayMedia } from "../services/displayMedia";
@@ -9,6 +10,8 @@ export default function CartPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const tenantPath = useTenantPath();
+  const cartEnabled = useCartEnabled();
+  const isLoaded = useTenantConfig((s) => s.isLoaded);
   const isVisitorPreview = getVisitorPreviewMode(location.search);
   const previewSuffix = isVisitorPreview ? "?preview=1" : "";
 
@@ -29,6 +32,7 @@ export default function CartPage() {
       navigate(tenantPath("/home")); // fallback final
     }
   };
+  if (isLoaded && !cartEnabled) return <Navigate to={`${tenantPath("/home")}${previewSuffix}`} replace />;
   if (items.length === 0) {
     return (
       <div>

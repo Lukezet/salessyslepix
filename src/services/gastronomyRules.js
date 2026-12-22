@@ -39,12 +39,9 @@ export function chargeAmounts(total, typed, defaultMethod) {
   return defaultMethod in typed ? typed : { ...typed, [defaultMethod]: restOf(total, typed, defaultMethod) };
 }
 
-// «Todo»: el predeterminado vuelve a automático; otro medio toma lo que no está cargado a mano.
-export function fillTyped(total, typed, method, defaultMethod) {
-  if (method !== defaultMethod) return { ...typed, [method]: String(restOf(total, typed, method)) };
-  const next = { ...typed };
-  delete next[method];
-  return next;
+// «Todo»: el total completo pasa a ese medio y se vacían los demás; el predeterminado vuelve a automático.
+export function fillTyped(total, method, defaultMethod) {
+  return method === defaultMethod ? {} : { [method]: String(round2(total)) };
 }
 
 // Filas del arqueo: los medios visibles y cualquier otro que tenga importe.

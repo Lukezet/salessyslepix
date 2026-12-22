@@ -14,7 +14,7 @@ import TenantSidebar from "./TenantSidebar";
 import { useCart } from "../store/cart";
 import { useAuth } from "../store/auth";
 import { useUsdRate } from "../store/usdRate";
-import { useGastronomyEnabled, useTenantBranding, useTenantConfig } from "../store/tenantConfig";
+import { useGastronomyEnabled, useTenantBranding, useTenantConfig, useCartEnabled } from "../store/tenantConfig";
 import userIcon from "../assets/user.png";
 import userOut from "../assets/logout.png";
 import Login from "./auth/Login";
@@ -150,13 +150,13 @@ export default function Navbar() {
   const featureStoreEnabled = useTenantConfig((s) => s.features.store);
   const realEstateEnabled = useTenantConfig((s) => s.features.realEstate);
   const appointmentsEnabled = useTenantConfig((s) => moduleAssigned(s.features, "realEstateAppointments", "realEstate"));
-  const componentSettings = useTenantConfig((s) => s.features.components);
+  const cartEnabled = useCartEnabled();
   const storeEnabled =
     !isPublicClientPortal ||
     (tenantIsLoaded &&
       configuredTenant?.slug?.toLowerCase() === clientSlug?.toLowerCase() &&
       featureStoreEnabled && (!storeInternal || isAuth));
-  const showStoreNavigation = !isPlatformAdmin && storeEnabled && (!storeInternal || hasPermission(session, "orders.create")) && Boolean(componentSettings?.storeCart ?? true);
+  const showStoreNavigation = !isPlatformAdmin && storeEnabled && (!storeInternal || hasPermission(session, "orders.create")) && cartEnabled;
   const tenantFeatures = useTenantConfig((s) => s.features);
   const words = moduleDictionary({ ...tenantFeatures, store: storeEnabled });
   // Gastronomía no usa cotización. Sin slug, la config cargada ya es la autenticada.
