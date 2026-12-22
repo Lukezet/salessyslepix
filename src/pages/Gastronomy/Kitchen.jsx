@@ -79,7 +79,7 @@ export default function Kitchen() {
             const due = Math.max(0, (order.total ?? 0) - (order.paid ?? 0));
             return <article key={order.id} className="admin-card space-y-2 rounded-2xl border-2 border-slate-900 p-3">
               <div className="flex items-baseline justify-between gap-2"><strong>#{order.id}</strong><span className="text-sm text-slate-600">hace {minutes} min · {channelLabel(order.channel)}</span></div>
-              {order.channel === 4 && order.customerName ? <p className="text-lg font-bold">{order.customerName.startsWith("Mesa") ? order.customerName : `Mesa ${order.customerName}`}</p> : (order.customerName || order.customerAddress) && <p className="text-sm">{[order.customerName, order.customerAddress].filter(Boolean).join(" · ")}</p>}
+              {order.tableName ? <p className="text-lg font-bold">Mesa {order.tableName}</p> : (order.customerName || order.customerAddress) && <p className="text-sm">{[order.customerName, order.customerAddress].filter(Boolean).join(" · ")}</p>}
               <ul>{(order.details ?? []).map((line, index) => <li key={index}>{line.quantity}× {line.name}{line.note && <em className="block text-sm text-slate-600">→ {line.note}</em>}</li>)}</ul>
               {order.notes && <p className="text-sm text-slate-600">{order.notes}</p>}
               <div className="flex flex-wrap items-center gap-2">
