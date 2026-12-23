@@ -93,7 +93,15 @@ test("desde el inicio del portal sólo se manda a Cobranzas a quien corresponde"
   assert.equal(go(), "/presta/cobranzas");
   assert.equal(go({ session: { ...session, isAuthenticated: false } }), null);
   assert.equal(go({ session: { ...session, empresaSlug: "otra" } }), null);
-  assert.equal(go({ session: { ...session, roles: ["PlatformAdmin"] } }), null);
+  for (const empresaSlug of ["otra", null]) {
+    const platform = { ...session, empresaSlug, roles: ["PlatformAdmin"] };
+    assert.equal(go({ session: platform }), "/presta/cobranzas");
+    for (const key of ["store", "realEstate", "vehicles"]) assert.equal(go({ session: platform, features: { [key]: true } }), null);
+    assert.equal(go({ session: platform, preview: true }), null);
+    assert.equal(go({ session: platform, tabs: [] }), null);
+    assert.equal(go({ session: platform, clientSlug: undefined }), null);
+    assert.equal(go({ session: { ...platform, isAuthenticated: false } }), null);
+  }
   assert.equal(go({ preview: true }), null);
   assert.equal(go({ tabs: [] }), null, "módulo apagado o sin permiso");
   const collector = { ...session, roles: ["Collector"] };

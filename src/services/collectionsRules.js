@@ -61,8 +61,9 @@ export const isOnlyCollector = (roles) => Boolean(roles?.length) && roles.every(
 
 // A dónde mandar a quien abre el inicio del portal, o null si se queda. `tabs` ya viene filtrado por módulo y permiso.
 export function collectionsLanding({ session, clientSlug, preview, features, tabs }) {
-  const staff = session.isAuthenticated && !session.roles.includes("PlatformAdmin") &&
-    Boolean(clientSlug) && session.empresaSlug?.toLowerCase() === clientSlug.toLowerCase();
+  const platform = session.roles.includes("PlatformAdmin");
+  const staff = session.isAuthenticated && Boolean(clientSlug) &&
+    (platform || session.empresaSlug?.toLowerCase() === clientSlug.toLowerCase());
   if (!staff || preview || !tabs.length) return null;
   const hasPublicModules = features.store || features.realEstate || features.vehicles;
   return hasPublicModules && !isOnlyCollector(session.roles) ? null : tabs[0].to;

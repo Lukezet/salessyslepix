@@ -55,11 +55,6 @@ export default function Navbar() {
     }
   }, [clientSlug, isAuth, isVisitorPreview, location.search]);
   const isPublicClientPortal = Boolean(clientSlug);
-  const homeHref = isPlatformAdmin
-    ? "/admin?section=clients"
-    : isPublicClientPortal
-      ? `/${clientSlug}/home`
-      : "/";
   const cartHref = `${clientSlug ? `/${clientSlug}/cart` : "/cart"}${isVisitorPreview ? "?preview=1" : ""}`;
   // Panel es la consola global de APIGRAFA, no el catálogo del portal actual.
   const panelHref = "/admin?section=clients";
@@ -128,11 +123,6 @@ export default function Navbar() {
   };
 
   const navigate = useNavigate();
-  const goHome = (event) => {
-    event.preventDefault();
-    navigate(homeHref);
-    setOpen(false);
-  };
   const total = useCart((s) => s.totalItems());
 
   // PlatformAdmin also has access to the legacy administrative modules.
@@ -188,6 +178,16 @@ export default function Navbar() {
   // Si la empresa sólo tiene Cobranzas, «Gestión» y «Usuarios» sobran; mientras no se sabe, no se muestran.
   const onlyCollections = useCollectionsOnly(clientSlug, Boolean(canManage));
   const hideAdminItems = onlyCollections !== false;
+  const homeHref = isPlatformAdmin
+    ? "/admin?section=clients"
+    : isPublicClientPortal
+      ? `/${clientSlug}/${onlyCollections ? "cobranzas" : "home"}`
+      : "/";
+  const goHome = (event) => {
+    event.preventDefault();
+    navigate(homeHref);
+    setOpen(false);
+  };
   // Accesos de gestión: una sola lista para el menú lateral (escritorio) y el menú móvil.
   // Para sumar un grupo nuevo (p. ej. «Local») basta agregar entradas aquí.
   const staffItems = [
