@@ -26,7 +26,8 @@ export default function App() {
   const isAuthenticated = useAuth((state) => state.isAuthenticated);
   const roles = useAuth((state) => state.roles);
   const empresaSlug = useAuth((state) => state.empresaSlug);
-  const storeInternal = useTenantConfig((state) => state.features.storeInternal);
+  const features = useTenantConfig((state) => state.features);
+  const mustChangePassword = useAuth((state) => state.mustChangePassword);
   const authInitialized = useAuth((state) => state.initialized);
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export default function App() {
     return <PublicPortalSkeleton />;
   }
 
-  if (requiresPortalLogin({ storeInternal, isAuthenticated, empresaSlug, clientSlug, roles })) {
+  if (requiresPortalLogin({ storeInternal: features.storeInternal, isAuthenticated, empresaSlug, clientSlug, roles, pathname: location.pathname, features, preview: isVisitorPreview(location.search) })) {
     return <><TenantBranding /><InternalPortalLogin config={tenantConfig} clientSlug={clientSlug} /></>;
   }
 
@@ -64,7 +65,8 @@ export default function App() {
       <Navbar />
       <FloatingGuide />
       <main className="flex-1 mx-4 mt-4">
-        <Outlet />
+        {/* Con la contraseña inicial la API responde 403: la pantalla se monta recién tras cambiarla. */}
+        {!mustChangePassword && <Outlet />}
       </main>
       <TenantFooter config={tenantConfig} tenantName={tenantName} clientSlug={clientSlug} />
     </div>
